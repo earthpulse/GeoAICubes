@@ -150,6 +150,25 @@ class S3Settings(BaseSettings):
     def _strip_prefix(cls, v: str) -> str:
         return v.strip("/")
 
+    @field_validator("endpoint_url", mode="after")
+    @classmethod
+    def _normalise_endpoint(cls, v: str) -> str:
+        """Tolerate `https:/host` and bare hosts; never leave a bad scheme."""
+        raw = v.strip()
+        if not raw:
+            return raw
+        if raw.startswith(("http://", "https://")):
+            return raw
+        cleaned = raw.replace("https:/", "https://").replace("http:/", "http://")
+        if cleaned.startswith(("http://", "https://")):
+            return cleaned
+        return f"https://{raw.lstrip('/')}"
+
+    @field_validator("use_ssl", mode="after")
+    @classmethod
+    def _ssl_matches_scheme(cls, v: bool) -> bool:
+        return v
+
     def store_s3_uri(self, store_id: str) -> str:
         """Canonical s3:// URI (Compose + TiTiler query ?url=)."""
         return f"s3://{self.bucket}/{self.prefix}/{store_id}/"
@@ -168,7 +187,9 @@ class StoreAccess:
     s3: S3Settings
 
     @classmethod
-    def filesystem(cls, local_root: Path | str, s3: S3Settings | None = None) -> StoreAccess:
+    def filesystem(
+        cls, local_root: Path | str, s3: S3Settings | None = None
+    ) -> StoreAccess:
         return cls(
             mode="filesystem",
             local=LocalDataSettings.at(local_root),
@@ -190,13 +211,19 @@ class StoreAccess:
 
 
 def get_local_data_settings(root: Path | str) -> LocalDataSettings:
-    """On-disk Zarr root — ``root`` is required (use ``load_local_data_from_env()`` for API/Compose)."""
+    """On-disk Zarr root — ``root`` is required.
+
+    Use ``load_local_data_from_env()`` for API/Compose defaults.
+    """
     return LocalDataSettings.at(root)
 
 
 @lru_cache(maxsize=1)
 def load_local_data_from_env() -> LocalDataSettings:
-    """API / Compose: ``GEOAICUBES_LOCAL__ROOT`` (legacy ``GEOAICUBES_STORAGE__LOCAL_ROOT`` accepted)."""
+    """API / Compose root from ``GEOAICUBES_LOCAL__ROOT``.
+
+    The legacy ``GEOAICUBES_STORAGE__LOCAL_ROOT`` key is also accepted.
+    """
     return LocalDataSettings.at(_resolve_local_root_from_env())
 
 
@@ -244,11 +271,15 @@ def _env_first(*keys: str, default: str = "") -> str:
 
 
 def _discovery_mode_from_env() -> DiscoveryMode:
-    raw = _env_first(
-        "GEOAICUBES_DISCOVERY_MODE",
-        "GEOAICUBES_STORAGE__DISCOVERY_MODE",
-        default="filesystem",
-    ).strip().lower()
+    raw = (
+        _env_first(
+            "GEOAICUBES_DISCOVERY_MODE",
+            "GEOAICUBES_STORAGE__DISCOVERY_MODE",
+            default="filesystem",
+        )
+        .strip()
+        .lower()
+    )
     if raw not in ("filesystem", "s3"):
         msg = f"Invalid GEOAICUBES_DISCOVERY_MODE: {raw!r}"
         raise ValueError(msg)
@@ -256,11 +287,15 @@ def _discovery_mode_from_env() -> DiscoveryMode:
 
 
 @lru_cache(maxsize=1)
-def get_store_access_from_env() -> StoreAccess:
-    """Process defaults from ``.env`` / Compose (API and tests)."""
-    mode = _discovery_mode_from_env()
+def get_store_access_from_env(mode: DiscoveryMode | None = None) -> StoreAccess:
+    """Process defaults from ``.env`` / Compose (API and tests).
+
+    ``mode`` overrides ``GEOAICUBES_DISCOVERY_MODE`` for callers that must pin
+    the backend, e.g. a benchmark run comparing local and remote storage.
+    """
+    resolved = mode or _discovery_mode_from_env()
     s3 = get_s3_settings()
-    if mode == "s3":
+    if resolved == "s3":
         return StoreAccess.object_store(s3)
     local = load_local_data_from_env()
     return StoreAccess(mode="filesystem", local=local, s3=s3)

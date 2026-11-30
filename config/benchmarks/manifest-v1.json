@@ -1,0 +1,297 @@
+{
+  "version": "v1",
+  "windows": [
+    {
+      "grid": "orto",
+      "kind": "aligned",
+      "y0": 36864,
+      "x0": 57344,
+      "size": 256
+    },
+    {
+      "grid": "orto",
+      "kind": "aligned",
+      "y0": 36864,
+      "x0": 57344,
+      "size": 1024
+    },
+    {
+      "grid": "orto",
+      "kind": "aligned",
+      "y0": 36864,
+      "x0": 57344,
+      "size": 2560
+    },
+    {
+      "grid": "orto",
+      "kind": "chunk_cross",
+      "y0": 40300,
+      "x0": 60300,
+      "size": 256
+    },
+    {
+      "grid": "orto",
+      "kind": "chunk_cross",
+      "y0": 40300,
+      "x0": 60300,
+      "size": 1024
+    },
+    {
+      "grid": "orto",
+      "kind": "chunk_cross",
+      "y0": 40300,
+      "x0": 60300,
+      "size": 2560
+    },
+    {
+      "grid": "orto",
+      "kind": "shard_cross",
+      "y0": 3968,
+      "x0": 3968,
+      "size": 256
+    },
+    {
+      "grid": "orto",
+      "kind": "shard_cross",
+      "y0": 3584,
+      "x0": 3584,
+      "size": 1024
+    },
+    {
+      "grid": "orto",
+      "kind": "shard_cross",
+      "y0": 2816,
+      "x0": 2816,
+      "size": 2560
+    },
+    {
+      "grid": "orto",
+      "kind": "edge",
+      "y0": 78144,
+      "x0": 127744,
+      "size": 256
+    },
+    {
+      "grid": "orto",
+      "kind": "edge",
+      "y0": 77376,
+      "x0": 126976,
+      "size": 1024
+    },
+    {
+      "grid": "orto",
+      "kind": "edge",
+      "y0": 75840,
+      "x0": 125440,
+      "size": 2560
+    },
+    {
+      "grid": "grid1m",
+      "kind": "aligned",
+      "y0": 2048,
+      "x0": 4096,
+      "size": 256
+    },
+    {
+      "grid": "grid1m",
+      "kind": "aligned",
+      "y0": 2048,
+      "x0": 4096,
+      "size": 1024
+    },
+    {
+      "grid": "grid1m",
+      "kind": "aligned",
+      "y0": 2048,
+      "x0": 4096,
+      "size": 2560
+    },
+    {
+      "grid": "grid1m",
+      "kind": "chunk_cross",
+      "y0": 4300,
+      "x0": 5300,
+      "size": 256
+    },
+    {
+      "grid": "grid1m",
+      "kind": "chunk_cross",
+      "y0": 4300,
+      "x0": 5300,
+      "size": 1024
+    },
+    {
+      "grid": "grid1m",
+      "kind": "chunk_cross",
+      "y0": 4300,
+      "x0": 5300,
+      "size": 2560
+    },
+    {
+      "grid": "grid1m",
+      "kind": "shard_cross",
+      "y0": 1920,
+      "x0": 3968,
+      "size": 256
+    },
+    {
+      "grid": "grid1m",
+      "kind": "shard_cross",
+      "y0": 1536,
+      "x0": 3584,
+      "size": 1024
+    },
+    {
+      "grid": "grid1m",
+      "kind": "shard_cross",
+      "y0": 768,
+      "x0": 2816,
+      "size": 2560
+    },
+    {
+      "grid": "grid1m",
+      "kind": "edge",
+      "y0": 19344,
+      "x0": 31744,
+      "size": 256
+    },
+    {
+      "grid": "grid1m",
+      "kind": "edge",
+      "y0": 18576,
+      "x0": 30976,
+      "size": 1024
+    },
+    {
+      "grid": "grid1m",
+      "kind": "edge",
+      "y0": 17040,
+      "x0": 29440,
+      "size": 2560
+    },
+    {
+      "grid": "s2",
+      "kind": "aligned",
+      "y0": 0,
+      "x0": 1024,
+      "size": 256
+    },
+    {
+      "grid": "s2",
+      "kind": "aligned",
+      "y0": 0,
+      "x0": 1024,
+      "size": 1024
+    },
+    {
+      "grid": "s2",
+      "kind": "chunk_cross",
+      "y0": 1200,
+      "x0": 1800,
+      "size": 256
+    },
+    {
+      "grid": "s2",
+      "kind": "chunk_cross",
+      "y0": 936,
+      "x0": 1800,
+      "size": 1024
+    },
+    {
+      "grid": "s2",
+      "kind": "shard_cross",
+      "y0": 896,
+      "x0": 896,
+      "size": 256
+    },
+    {
+      "grid": "s2",
+      "kind": "shard_cross",
+      "y0": 512,
+      "x0": 512,
+      "size": 1024
+    },
+    {
+      "grid": "s2",
+      "kind": "edge",
+      "y0": 1704,
+      "x0": 2944,
+      "size": 256
+    },
+    {
+      "grid": "s2",
+      "kind": "edge",
+      "y0": 936,
+      "x0": 2176,
+      "size": 1024
+    }
+  ],
+  "fields": [
+    {
+      "name": "Field1",
+      "grid": "s2",
+      "y0": 1601,
+      "x0": 2864,
+      "y1": 1623,
+      "x1": 2888
+    },
+    {
+      "name": "Field2",
+      "grid": "s2",
+      "y0": 1719,
+      "x0": 2356,
+      "y1": 1760,
+      "x1": 2384
+    }
+  ],
+  "series_positions": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21
+  ],
+  "series_bands": [
+    2,
+    6
+  ],
+  "chips": [],
+  "chip_size": 256,
+  "chip_bands": [
+    2,
+    6
+  ],
+  "tiles": [],
+  "tile_lonlat": [
+    2.42,
+    41.75
+  ],
+  "tile_zooms": [
+    10,
+    13,
+    14,
+    16
+  ],
+  "seeds": [
+    0,
+    1,
+    2
+  ]
+}

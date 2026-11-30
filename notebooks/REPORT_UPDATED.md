@@ -16,7 +16,7 @@
 | **Band semantics fixed:** ortho `bands` → `RED,GRN,BLU,NIR`; Sentinel `band` → **`bands`** with **`B02`…`B12`** string coordinate | Viewer/API can use stable band keys for RGB and NDVI; aligns with `src/geoaicubes/demo/icgc_derived.py`. |
 | **Cobertes** carries **`geoaicubes_colormap`**, **`geoaicubes_legend`**, **`geoaicubes_class_table`**, and CF **`flag_*`** attrs | TiTiler-style rendering and training chip legends without hard-coded class tables in the frontend. |
 | **nDSM** is a **2-step** temporal stack (**2024-01-01**, **2025-01-01**); encoded size ≈ sum of source years (~**2 978 MiB**) | Change detection and height deltas can use one store; `time` chunk size **1** suits year toggling. |
-| **Orto merge** adds `time` + band labels but inventory shows **`time` count = 1** while **on-disk size ≈ 2×** one source ortho year (~**67.4 GiB**) | Reconcile metadata, footprint, and notebook previews before G1 freeze; see [Orto merge caveats](#orto-merge-caveats). |
+| **Orto merge** adds `time` + band labels; resilient merge (`--allow-damaged-chunks`) now **re-consolidates** root metadata after resize so API/xarray see **2** time steps | One damaged 2025 shard still filled with 0 — see [Orto merge caveats](#orto-merge-caveats). |
 | **One damaged source shard** on `Geodatacube_orto2025.zarr` was filled with **0** during merge (`geoaicubes_damaged_shards`) | Mask or exclude that window in demos; confirm with ICGC whether source delivery should be re-cut. |
 | Layout remains **Zarr v3**, **inline consolidated** metadata, **sharding** with **512×512** inner tiles (plus band/time axes where present) | Same I/O amplification lessons as [REPORT.md](REPORT.md); outer chunk shapes preserved on Sentinel/nDSM rewrites. |
 | **CRS unchanged:** orto / nDSM / cobertes → **EPSG:25831**; Sentinel → **EPSG:32631** | Cross-layer maths still needs explicit alignment/reprojection. |
@@ -27,12 +27,11 @@
 
 | Label | Store (basename) | CRS | Res (m) | Primary `data` shape | Time | On disk (MiB) | Files | Outer `data` chunks | Inner shard |
 |-------|------------------|-----|---------|----------------------|------|---------------|-------|---------------------|-------------|
-| orto_merged | `Geodatacube_orto_2024_2025.zarr` | EPSG:25831 | 0.25 | 1 × 4 × 78 400 × 128 000 `uint8` | 1 step† | 67 354.9 | 1294 | (1, 4, 4096, 4096) | (1, 4, 512, 512) |
+| orto_merged | `Geodatacube_orto_2024_2025.zarr` | EPSG:25831 | 0.25 | 2 × 4 × 78 400 × 128 000 `uint8` | 2 | 67 354.9 | 1294 | (1, 4, 4096, 4096) | (1, 4, 512, 512) |
 | ndsm_merged | `Geodatacube_nDSM_2024_2025.zarr` | EPSG:25831 | 1.0 | 2 × 19 600 × 32 000 `float32` | 2 | 2 977.8 | 169 | (1, 2048, 4096) | (1, 512, 512) |
 | sentinel_updated | `Geodatacube_S22024_2025.zarr` | EPSG:32631 | 10.0 | 240 × 10 × 1 960 × 3 200 `uint16` | 240 | 1 106.5 | 189 | (1, 10, 1024, 1024) | (1, 10, 256, 256) |
 | cobertes_updated | `GeoDataCube_cobertes-sol-v1r0-2023.zarr` | EPSG:25831 | 1.0 | 19 600 × 32 000 `uint8` | static | 18.5 | 47 | (4096, 4096) | (512, 512) |
 
-†Orto `time` coordinate and `data` shape report **one** step (`2024-01-01` only) despite build intent for 2024+2025; see below.
 
 **Extents (logical, metres)** match the source delivery (half-pixel / 10 m offsets unchanged):
 
@@ -44,7 +43,7 @@
 
 - **Sentinel:** 240 steps **2024-01-01** – **2025-10-01** (unchanged span).
 - **nDSM:** 2 steps **2024-01-01**, **2025-01-01**.
-- **Orto:** JSON reports 1 step; root attrs claim merge of 2024+2025.
+- **Orto:** **2024-01-01**, **2025-01-01** (after consolidated-metadata refresh).
 - **Cobertes:** static 2023 product.
 
 ---
@@ -119,7 +118,7 @@ Orto remains the latency-sensitive store for I0/I2 once published to MinIO/EOTDL
 ## Orto merge caveats
 
 1. **Damaged shard:** root `geoaicubes_damaged_shards` records one **`Geodatacube_orto2025.zarr`** shard (checksum mismatch) filled with **0** at region `y` 36 864–40 960, `x` 12 288–16 384 (bands 0–4, `time_index` 1 in source). Build used `--allow-damaged-chunks` (see `logs/build_data_updates_orto_repair.log`).
-2. **Time dimension:** `zarr.json` and inventory JSON show `data` shape **`[1, 4, 78400, 128000]`** and `time` length **1**, while encoded size and file count are both ~**2×** a single source ortho year. Treat year-on-year ortho demos as **blocked** until `01_data_updates.ipynb` checks and a rebuild confirm **`time` = 2** with expected coordinates.
+2. **Consolidated metadata:** resilient merges call `zarr.consolidate_metadata` after low-level resize so `consolidated=True` opens match `data/time` array metadata (fixed Nov 2025).
 3. **Compression:** merged orto **on-disk** (~67 GiB) exceeds **logical** single-year uncompressed (~38.3 GiB) in the inventory — investigate re-encode settings before publishing the full orto stack to object storage.
 
 ---
@@ -139,7 +138,7 @@ Relative to source-year probes in [REPORT.md](REPORT.md), cobertes/nDSM/Sentinel
 
 ## Recommended next steps
 
-1. **Orto:** fix `time` length / footprint mismatch; re-merge or validate coordinates; document damaged tile in README or `references/` when AOI is frozen (G1).
+1. **Orto:** document damaged 2025 tile when AOI is frozen (G1); re-run `01_data_updates` inventory JSON if timings changed.
 2. **D1.2:** wire `UPDATED_STORES` paths and band/legend attrs into `src/geoaicubes/io/inventory.py` and demo Compose env (`data/updated/`).
 3. **D1.3 I1/I3:** run NDVI and chip reads on `sentinel_updated` and `cobertes_updated` using named bands and legend attrs.
 4. **Publication:** after orto fix, benchmark MinIO/EOTDL reads for merged orto (largest object count) and merged nDSM (2-step time).

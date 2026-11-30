@@ -13,7 +13,9 @@ from geoaicubes.io.zarr_derive import (
     attach_categorical_metadata,
     class_colormap_and_legend,
     merge_on_time,
+    merge_zarr_on_time,
     relabel_band_dimension,
+    write_zarr_v3,
 )
 
 
@@ -54,6 +56,36 @@ def test_relabel_band_dimension() -> None:
     out = relabel_band_dimension(ds, ["B02", "B03"], string_width=3)
     assert "bands" in out.dims
     assert list(out.coords["bands"].values) == ["B02", "B03"]
+
+
+def test_resilient_merge_consolidated_time(tmp_path) -> None:
+    def cube(val: int) -> xr.Dataset:
+        return xr.Dataset(
+            {
+                "data": (
+                    ("bands", "y", "x"),
+                    np.full((2, 2, 2), val, dtype=np.uint8),
+                )
+            },
+            coords={"bands": ["A", "B"], "y": [0, 1], "x": [0, 1]},
+        )
+
+    a = tmp_path / "a.zarr"
+    b = tmp_path / "b.zarr"
+    write_zarr_v3(cube(1), a, encoding={})
+    write_zarr_v3(cube(2), b, encoding={})
+    out = tmp_path / "merged.zarr"
+    merge_zarr_on_time(
+        [a, b],
+        ["2024-01-01", "2025-01-01"],
+        out,
+        dim_order=("time", "bands", "y", "x"),
+        allow_damaged_chunks=True,
+    )
+    with xr.open_zarr(out, consolidated=True) as ds:
+        assert ds.sizes["time"] == 2
+        assert int(ds["data"].isel(time=0, bands=0, y=0, x=0).values) == 1
+        assert int(ds["data"].isel(time=1, bands=0, y=0, x=0).values) == 2
 
 
 def test_categorical_metadata_json() -> None:

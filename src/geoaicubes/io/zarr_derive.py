@@ -6,6 +6,7 @@ import contextlib
 import json
 import logging
 import shutil
+import warnings
 from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import Any
@@ -77,6 +78,22 @@ def encoding_from_template(
                 block["shards"] = data_shards
         out[name] = block
     return out
+
+
+def consolidate_zarr_metadata(store: Path | str) -> None:
+    """Refresh inline consolidated metadata from on-disk array metadata (Zarr v3).
+
+    Needed after low-level ``resize`` / shard copies that change shapes without
+    rewriting the root ``zarr.json`` consolidated block (resilient time merges).
+    """
+    path = Path(store).resolve()
+    with warnings.catch_warnings():
+        warnings.filterwarnings(
+            "ignore",
+            message="Consolidated metadata is currently not part",
+            category=UserWarning,
+        )
+        zarr.consolidate_metadata(str(path))
 
 
 def write_zarr_v3(
@@ -538,6 +555,7 @@ def _merge_zarr_on_time_resilient(
             else:
                 group.attrs["geoaicubes_derived"] = note
 
+        consolidate_zarr_metadata(destination)
         return destination
     finally:
         for ds in opened:

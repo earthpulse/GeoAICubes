@@ -10,7 +10,7 @@ RUN_WITH_ENV = set -a && . $(COMPOSE_ENV_FILE) && set +a
 
 RUFF_PATHS := src tests
 
-.PHONY: help check check-notebooks test api ui build up up-d down logs minio-up minio-down inventory-export
+.PHONY: help check check-notebooks test api ui build up up-d down logs minio-up minio-down inventory-export perf-env perf-manifest perf-baseline-local perf-baseline-s3 perf-baseline-full perf-compare
 
 INVENTORY_EXPORT := config/inventory-export.json
 
@@ -81,3 +81,27 @@ down:
 
 inventory-export:
 	$(RUN_WITH_ENV) && uv run geoaicubes inventory-export --output $(INVENTORY_EXPORT)
+
+# D1.3 baseline (see references/geodatacubes-performance-review.md, I0-I3).
+# Runs land in runs/ (gitignored); reader axis is never averaged across.
+perf-env:
+	$(RUN_WITH_ENV) && uv run geoaicubes perf env
+
+perf-manifest:
+	$(RUN_WITH_ENV) && uv run geoaicubes perf manifest
+
+perf-baseline-local:
+	$(RUN_WITH_ENV) && uv run geoaicubes perf baseline --backend local \
+		--preset quick --out runs/baseline-local
+
+perf-baseline-s3:
+	@test -f config/.env || { echo "config/.env missing (needs GEOAICUBES_S3__* credentials)"; exit 1; }
+	set -a && . config/.env && set +a && uv run geoaicubes perf baseline --backend s3 \
+		--preset quick --out runs/baseline-s3
+
+perf-baseline-full:
+	$(RUN_WITH_ENV) && uv run geoaicubes perf baseline --backend local \
+		--preset full --out runs/baseline-local-full
+
+perf-compare:
+	$(RUN_WITH_ENV) && uv run geoaicubes perf compare runs/baseline-local runs/baseline-s3

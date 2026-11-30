@@ -56,7 +56,7 @@
     },
     "data": {
       "shape": [
-        1,
+        2,
         4,
         78400,
         128000
@@ -89,12 +89,12 @@
         "blosc({'typesize': 1, 'cname': 'zstd', 'clevel': 7, 'shuffle': 'bitshuffle', 'blocksize': 0})"
       ],
       "chunk_counts_per_dim": [
-        1,
+        2,
         1,
         20,
         32
       ],
-      "num_chunks": 640,
+      "num_chunks": 1280,
       "logical_bytes_per_array_chunk": 67108864,
       "logical_bytes_per_inner_chunk": 1048576
     },
@@ -115,7 +115,7 @@
     },
     "time": {
       "shape": [
-        1
+        2
       ],
       "dtype": "int64",
       "dims": [
@@ -134,9 +134,9 @@
         "zstd"
       ],
       "chunk_counts_per_dim": [
-        1
+        2
       ],
-      "num_chunks": 1,
+      "num_chunks": 2,
       "logical_bytes_per_array_chunk": 8
     },
     "x": {
@@ -192,7 +192,7 @@
       "logical_bytes_per_array_chunk": 313600
     }
   },
-  "open_ms": 135.65,
+  "open_ms": 26.28,
   "logical": {
     "crs": "EPSG:25831",
     "extent_xy": [
@@ -206,7 +206,7 @@
       "y": 0.25
     },
     "dims": {
-      "time": 1,
+      "time": 2,
       "bands": 4,
       "y": 78400,
       "x": 128000
@@ -244,11 +244,12 @@
     "primary_variable": "data",
     "time": {
       "dim": "time",
-      "count": 1,
+      "count": 2,
       "start": "2024-01-01T00:00:00",
-      "end": "2024-01-01T00:00:00",
+      "end": "2025-01-01T00:00:00",
       "values": [
-        "2024-01-01T00:00:00"
+        "2024-01-01T00:00:00",
+        "2025-01-01T00:00:00"
       ]
     },
     "perf_windows": {
@@ -267,12 +268,12 @@
       ],
       "dtype": "uint8",
       "shape": [
-        1,
+        2,
         4,
         78400,
         128000
       ],
-      "logical_mib": 38281.25,
+      "logical_mib": 76562.5,
       "xarray_encoding_chunks": {
         "time": 1,
         "bands": 4,
@@ -287,7 +288,7 @@
       ]
     }
   ],
-  "first_scalar_read_ms": 68.39,
+  "first_scalar_read_ms": 39.32,
   "first_window_read": {
     "selection": {
       "y": "slice(0, 256, None)",
@@ -296,6 +297,6 @@
       "time": 0
     },
     "logical_bytes": 65536,
-    "ms": 15.11
+    "ms": 22.29
   }
 }

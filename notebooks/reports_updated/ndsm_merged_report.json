@@ -155,7 +155,7 @@
       "logical_bytes_per_array_chunk": 156800
     }
   },
-  "open_ms": 11.43,
+  "open_ms": 13.74,
   "logical": {
     "crs": "EPSG:25831",
     "extent_xy": [
@@ -246,7 +246,7 @@
       ]
     }
   ],
-  "first_scalar_read_ms": 6.97,
+  "first_scalar_read_ms": 9.28,
   "first_window_read": {
     "selection": {
       "y": "slice(0, 256, None)",
@@ -254,6 +254,6 @@
       "time": 0
     },
     "logical_bytes": 262144,
-    "ms": 8.36
+    "ms": 8.16
   }
 }
