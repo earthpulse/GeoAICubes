@@ -30,7 +30,15 @@ from geoaicubes.perf.readers import (
 from geoaicubes.perf.report import build_document
 from geoaicubes.perf.rows import RunRow, write_rows
 from geoaicubes.perf.scenarios import PROFILES
+from geoaicubes.perf.scenarios.ai import (
+    build_chip_list,
+    build_pixel_samples,
+    run_a1,
+    run_a2,
+    split_spatial,
+)
 from geoaicubes.perf.scenarios.io import run_i0, run_i1, run_i2, run_i3
+from geoaicubes.perf.scenarios.viewer import run_v1, run_v5
 
 logger = logging.getLogger(__name__)
 
@@ -44,9 +52,29 @@ PRESET_SIZES: dict[str, tuple[int, ...] | None] = {
     "full": None,
 }
 PRESET_SCENARIOS: dict[str, tuple[str, ...]] = {
-    "quick": ("I0", "I1", "I3"),
-    "full": ("I0", "I1", "I2", "I3"),
+    "quick": ("I0", "I1", "I3", "V1"),
+    "full": ("I0", "I1", "I2", "I3", "V1", "V5", "A1", "A2"),
 }
+
+# Named workloads. Each is one question about the demo stack, measured the
+# same way against local disk and the object store.
+WORKLOADS: dict[str, dict[str, Any]] = {
+    "io": {"scenarios": ("I0", "I1", "I2", "I3"), "stores": None},
+    "viz": {"scenarios": ("V1", "V5"), "stores": ("orto", "s2", "cobertes")},
+    # Low zooms have no overview levels, so a single tile reprojects the whole
+    # extent. Minutes, not seconds -- kept separate so `viz` stays fast.
+    "overviews": {"scenarios": ("V1",), "stores": ("orto",)},
+    "ai": {"scenarios": ("A1", "A2"), "stores": ("s2",)},
+    "ndvi": {"scenarios": ("I3",), "stores": ("s2",)},
+}
+
+# Workload-level sample sizes. Small on purpose: the shape of the answer is
+# what matters, and a large sweep multiplies cloud request cost.
+RF_SAMPLES = 300
+RF_VALIDATION_FRACTION = 0.25
+CHIP_COUNT = 24
+CHIP_CONCURRENCY: tuple[int, ...] = (1, 4)
+SCREEN_CONCURRENCY: tuple[int, ...] = (1, 4)
 
 
 @dataclass
@@ -61,9 +89,36 @@ class BaselineConfig:
     preset: str = "quick"
     run_id: str = ""
     manifest_mode: str = "quick"
+    workload: str = ""
+    # Label for the storage hypothesis under test. "baseline" is the
+    # unmodified stores; a candidate layout or reader change gets its own name
+    # so runs never overwrite each other.
+    hypothesis: str = "baseline"
 
     def resolved_run_id(self) -> str:
         return self.run_id or time.strftime("baseline-%Y%m%dT%H%M%S", time.gmtime())
+
+    @classmethod
+    def for_workload(cls, workload: str, **overrides: Any) -> BaselineConfig:
+        """Preset for one named workload (io, viz, ai, ndvi)."""
+        if workload not in WORKLOADS:
+            raise ValueError(
+                f"Unknown workload {workload!r}; expected one of {sorted(WORKLOADS)}"
+            )
+        spec = WORKLOADS[workload]
+        base: dict[str, Any] = {
+            "workload": workload,
+            "scenarios": spec["scenarios"],
+            "manifest_mode": "full"
+            if workload in ("viz", "ai", "overviews")
+            else "quick",
+            "repeats": 3,
+            "preset": workload,
+        }
+        if spec["stores"]:
+            base["stores"] = spec["stores"]
+        base.update(overrides)
+        return cls(**base)
 
     @classmethod
     def quick(cls, **overrides: Any) -> BaselineConfig:
@@ -88,6 +143,23 @@ class BaselineConfig:
         }
         base.update(overrides)
         return cls(**base)
+
+
+CLOUD_LABEL = "cloud"
+
+
+def run_dir_name(
+    workload: str, backend: BackendEnv, hypothesis: str = "baseline"
+) -> str:
+    """``<hypothesis>-<workload>-<local|cloud>``.
+
+    The backend is collapsed to ``local`` / ``cloud`` rather than the full
+    ``s3`` label, so a run directory name reads the same whatever endpoint or
+    bucket a hypothesis was tested against. The endpoint itself is recorded in
+    ``env.json`` next to the run.
+    """
+    where = CLOUD_LABEL if backend.kind == "s3" else "local"
+    return f"{hypothesis}-{workload}-{where}"
 
 
 def _resolve_readers(names: tuple[str, ...]) -> list[ReaderSpec]:
@@ -181,6 +253,7 @@ def run_baseline(
         run=run_id,
         backend=backend_label,
         preset=config.preset,
+        hypothesis=config.hypothesis,
         stores=len(stores),
         readers=len(readers),
         windows=len(manifest.windows),
@@ -240,9 +313,95 @@ def run_baseline(
                 run_i3(
                     path, profile, reader, manifest, repeats=config.repeats, **common
                 )
+            if "V1" in config.scenarios:
+                from geoaicubes.perf.scenarios.viewer import OVERVIEW_ZOOMS, ZOOMS
+
+                zooms = OVERVIEW_ZOOMS if config.workload == "overviews" else ZOOMS
+                run_v1(
+                    path,
+                    profile,
+                    run_id=run_id,
+                    manifest_sha=sha,
+                    backend=backend_label,
+                    cache=config.cache,
+                    repeats=config.repeats,
+                    zooms=zooms,
+                    on_row=sink,
+                )
+            if "V5" in config.scenarios:
+                run_v5(
+                    path,
+                    profile,
+                    run_id=run_id,
+                    manifest_sha=sha,
+                    backend=backend_label,
+                    cache=config.cache,
+                    repeats=config.repeats,
+                    concurrency=SCREEN_CONCURRENCY,
+                    on_row=sink,
+                )
+            if "A1" in config.scenarios and profile.band_dim is not None:
+                window = next(
+                    (w for w in manifest.windows if w.grid == profile.grid),
+                    None,
+                )
+                if window is not None:
+                    samples = build_pixel_samples(
+                        y0=window.y0,
+                        x0=window.x0,
+                        height=window.size,
+                        width=window.size,
+                        positions=manifest.series_positions,
+                        count=RF_SAMPLES,
+                    )
+                    train, _valid = split_spatial(samples)
+                    run_a1(
+                        path,
+                        profile,
+                        reader,
+                        run_id=run_id,
+                        manifest_sha=sha,
+                        backend=backend_label,
+                        cache=config.cache,
+                        samples=train,
+                        on_row=sink,
+                    )
+            if "A2" in config.scenarios and profile.band_dim is not None:
+                window = next(
+                    (w for w in manifest.windows if w.grid == profile.grid),
+                    None,
+                )
+                if window is not None:
+                    chips = build_chip_list(
+                        y0=window.y0,
+                        x0=window.x0,
+                        height=window.size,
+                        width=window.size,
+                        positions=manifest.series_positions,
+                        count=CHIP_COUNT,
+                    )
+                    run_a2(
+                        path,
+                        profile,
+                        reader,
+                        run_id=run_id,
+                        manifest_sha=sha,
+                        backend=backend_label,
+                        cache=config.cache,
+                        chips=chips,
+                        concurrency=CHIP_CONCURRENCY,
+                        on_row=sink,
+                    )
 
     elapsed = time.perf_counter() - started
-    target = Path(out_dir or Path(RUNS_SUBDIR) / run_id)
+    if out_dir is not None:
+        target = Path(out_dir)
+    elif config.workload:
+        target = Path(RUNS_SUBDIR) / run_dir_name(
+            config.workload, backend, config.hypothesis
+        )
+    else:
+        target = Path(RUNS_SUBDIR) / run_id
     target.mkdir(parents=True, exist_ok=True)
     write_rows(target / "runs.csv", rows)
     (target / "manifest.json").write_text(

@@ -298,9 +298,10 @@ def run_i3(
     backend: str,
     cache: str,
     repeats: int,
+    depths: tuple[int, ...] | None = None,
     on_row: RowSink = _default_sink,
 ) -> list[RunRow]:
-    """Field NDVI across 1 / 4 / all valid dates, plus per-date mean and valid count.
+    """Field NDVI across a range of date depths, plus per-date mean and valid count.
 
     Field bounds are resolved on the store's own grid, so the same ROI is
     measured at 1 m on the label grid and at 10 m on Sentinel. Skipped for
@@ -313,7 +314,8 @@ def run_i3(
     if not positions:
         return rows
     band_dim = profile.band_dim
-    depths = sorted({1, 4, len(positions)})
+    dates_depth = depths or (1, 4, len(positions))
+    depths = sorted({d for d in dates_depth if 0 < d <= len(positions)})
     for field in manifest.fields_for_grid(profile.grid):
         for n_dates in depths:
             chosen = list(positions[:n_dates])
@@ -363,6 +365,10 @@ def run_i3(
                         range_fetches=tally.range_fetches,
                         peak_rss_mb=peak_rss_mb(),
                         peak_rss_delta_mb=rss["delta"],
+                        unit="date",
+                        units_per_s=(
+                            round(n_dates / (sw.ms / 1000), 2) if sw.ms > 0 else 0.0
+                        ),
                         result_hash=_hash(payload),
                     )
                 )

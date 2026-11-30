@@ -7,7 +7,8 @@ Everything runs through `src/geoaicubes/perf/`. Runs are written to `runs/`, whi
 gitignored — copy the artefacts you want to keep.
 
 **Results for the current baseline:** see
-[performance-report.md](performance-report.md) (local vs cloud, 2026-11-30).
+[performance-report.md](performance-report.md) — four workloads (io, viz, ai, ndvi),
+local vs cloud, 2026-11-30. That document reports findings; this one explains the tooling.
 
 ---
 
@@ -109,7 +110,55 @@ make perf-compare           # rebuild the markdown report from two runs
 
 ---
 
-## 3. What lands on disk
+## 3. Workloads and run naming
+
+Each named workload answers one question about the demo stack, and each is
+measured identically against local disk and the object store.
+
+```bash
+uv run geoaicubes perf workloads   # list them
+```
+
+| Workload | Scenarios | Question |
+|---|---|---|
+| `io` | I0 I1 I2 I3 | raw read/process behaviour |
+| `viz` | V1 V5 | can the viewer draw a screenful of tiles |
+| `ai` | A1 A2 | can the storage feed an RF table and a U-Net loader |
+| `ndvi` | I3 | field time series across dates |
+
+### Directory naming
+
+```
+runs/<hypothesis>-<workload>-<local|cloud>/
+```
+
+`<hypothesis>` labels the storage variant under test. `baseline` means the
+unmodified stores. A candidate — a different chunk shape, a reordered reader —
+gets its own name, so experiments never overwrite each other:
+
+```
+runs/baseline-io-local/
+runs/baseline-io-cloud/
+runs/baseline-viz-local/
+runs/baseline-viz-cloud/
+runs/baseline-ai-local/
+runs/baseline-ai-cloud/
+runs/baseline-ndvi-local/
+runs/baseline-ndvi-cloud/
+runs/timechunk4-ai-cloud/          # a candidate hypothesis
+```
+
+The backend label is always `local` or `cloud`, not the endpoint name, so a
+directory reads the same whatever bucket a hypothesis was tested against. The
+endpoint, region and bucket are recorded in `env.json` inside the run.
+
+```bash
+uv run geoaicubes perf baseline --workload ai                      # -> baseline-ai-local
+uv run geoaicubes perf baseline --workload ai --backend s3         # -> baseline-ai-cloud
+uv run geoaicubes perf baseline --workload ai --hypothesis timechunk4 --backend s3
+```
+
+## 4. What lands on disk
 
 Each run writes a directory:
 
@@ -125,7 +174,7 @@ The **manifest hash** ties them together: it appears in the start log line, in
 
 ---
 
-## 4. Reading `runs.csv`
+## 5. Reading `runs.csv`
 
 One row per repeat. Columns:
 
@@ -210,7 +259,7 @@ EOF
 
 ---
 
-## 5. Reading the live log
+## 6. Reading the live log
 
 Numbers stream as each case completes:
 
@@ -233,7 +282,7 @@ baseline done rows=84 seconds=2.0 out=runs/baseline-local
 
 ---
 
-## 6. Reader strategies
+## 7. Reader strategies
 
 Storage layout and reader configuration are **independent axes**, and they do not rank
 the same way for every workload.
@@ -253,7 +302,7 @@ and always report which reader produced a number.
 
 ---
 
-## 7. Comparing two runs
+## 8. Comparing two runs
 
 ```bash
 uv run geoaicubes perf compare runs/baseline-local runs/baseline-s3
@@ -274,7 +323,7 @@ Mismatched manifest hashes mean the selections differ and the comparison is inva
 
 ---
 
-## 8. Known limitations
+## 9. Known limitations
 
 Recorded here so results are not over-read:
 
@@ -290,10 +339,15 @@ Recorded here so results are not over-read:
 - **Cache state is `warm` or `cold(fadvise)`.** `drop_caches` needs root and is
   unavailable, so cold runs evict via `POSIX_FADV_DONTNEED` on the store's files. Label it
   as such; it is not a clean room.
-- **Cloud numbers are single-endpoint, warm.** Remote measurements so far are against
-  `s3.gra.perf.cloud.ovh.net` only, from one client. RTT varies with load; always read
-  `rtt_ms` from `env.json` rather than assuming the 28.6 ms seen on 2026-11-30.
-- **`zarr-direct` and `dask-storage` are unmeasured remotely.** Only `numpy` has run
-  against the bucket so far.
+- **Cloud numbers are single-endpoint, warm.** All remote measurements are against
+  `s3.gra.perf.cloud.ovh.net`, from one client. RTT varied 27.8–28.3 ms across the
+  baseline runs; read `rtt_ms` from each `env.json`.
+- **`zarr-direct` and `dask-storage` are unmeasured remotely.** Only `numpy` and
+  `dask-native` have cloud figures.
+- **The ortho has no cloud viewer datapoint.** A z13 tile needs 1,800 round-trips there;
+  the run did not finish inside a 4-minute ceiling. Viewer cloud runs cover `cobertes`
+  and `s2` only.
+- **Viewer tiles have a per-tile timeout** (`TILE_TIMEOUT_S`). A slow tile is recorded as
+  `status=timeout` rather than hanging the run — the timeout itself is the measurement.
 - **`make check` is red** on three pre-existing `E501`s in `src/geoaicubes/config.py`
   (lines 171, 193, 199), unrelated to this work.

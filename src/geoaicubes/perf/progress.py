@@ -34,6 +34,12 @@ def format_row(row: RunRow) -> str:
     # a 1-byte request against a whole-chunk decode is arithmetic noise.
     if row.useful_bytes and row.useful_bytes >= 1024:
         parts.append(f"amp={row.amplification:.1f}x")
+    if row.p95_ms:
+        parts.append(f"p95={row.p95_ms:.0f} ms")
+    if row.unit and row.units_per_s:
+        parts.append(f"{row.units_per_s:g} {row.unit}/s")
+    if row.payload_bytes:
+        parts.append(f"payload={_bytes(row.payload_bytes)}")
     if row.peak_rss_delta_mb:
         parts.append(f"rss+={row.peak_rss_delta_mb:.0f} MB")
     if row.status != "ok":

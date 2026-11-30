@@ -10,7 +10,7 @@ RUN_WITH_ENV = set -a && . $(COMPOSE_ENV_FILE) && set +a
 
 RUFF_PATHS := src tests
 
-.PHONY: help check check-notebooks test api ui build up up-d down logs minio-up minio-down inventory-export perf-env perf-manifest perf-baseline-local perf-baseline-s3 perf-baseline-full perf-compare
+.PHONY: help check check-notebooks test api ui build up up-d down logs minio-up minio-down inventory-export perf-env perf-manifest perf-baseline-local perf-baseline-s3 perf-baseline-full perf-compare perf-viz perf-ai perf-ndvi perf-viz-s3 perf-ai-s3 perf-ndvi-s3
 
 INVENTORY_EXPORT := config/inventory-export.json
 
@@ -102,6 +102,28 @@ perf-baseline-s3:
 perf-baseline-full:
 	$(RUN_WITH_ENV) && uv run geoaicubes perf baseline --backend local \
 		--preset full --out runs/baseline-local-full
+
+# Named workloads: outputs go to runs/baseline-<workload>-<backend>/
+perf-viz:
+	$(RUN_WITH_ENV) && uv run geoaicubes perf baseline --backend local --workload viz
+
+perf-ai:
+	$(RUN_WITH_ENV) && uv run geoaicubes perf baseline --backend local --workload ai
+
+perf-ndvi:
+	$(RUN_WITH_ENV) && uv run geoaicubes perf baseline --backend local --workload ndvi
+
+perf-viz-s3:
+	@test -f config/.env || { echo "config/.env missing (needs GEOAICUBES_S3__* credentials)"; exit 1; }
+	set -a && . config/.env && set +a && uv run geoaicubes perf baseline --backend s3 --workload viz
+
+perf-ai-s3:
+	@test -f config/.env || { echo "config/.env missing (needs GEOAICUBES_S3__* credentials)"; exit 1; }
+	set -a && . config/.env && set +a && uv run geoaicubes perf baseline --backend s3 --workload ai
+
+perf-ndvi-s3:
+	@test -f config/.env || { echo "config/.env missing (needs GEOAICUBES_S3__* credentials)"; exit 1; }
+	set -a && . config/.env && set +a && uv run geoaicubes perf baseline --backend s3 --workload ndvi
 
 perf-compare:
 	$(RUN_WITH_ENV) && uv run geoaicubes perf compare runs/baseline-local runs/baseline-s3

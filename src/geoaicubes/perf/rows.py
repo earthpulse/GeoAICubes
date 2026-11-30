@@ -27,6 +27,11 @@ FIELDS: tuple[str, ...] = (
     "range_fetches",
     "peak_rss_mb",
     "peak_rss_delta_mb",
+    "p50_ms",
+    "p95_ms",
+    "payload_bytes",
+    "unit",
+    "units_per_s",
     "status",
     "result_hash",
     "error",
@@ -54,9 +59,25 @@ class RunRow:
     range_fetches: int = 0
     peak_rss_mb: float = 0.0
     peak_rss_delta_mb: float = 0.0
+
+    # Workload-level reporting. ``elapsed_ms`` stays the wall time of a repeat;
+    # these describe a batch of sub-operations (tiles, chips, series) so a
+    # viewer screen or a training epoch is comparable across backends.
+    p50_ms: float = 0.0
+    p95_ms: float = 0.0
+    payload_bytes: int = 0
+    unit: str = ""
+    units_per_s: float = 0.0
     status: str = "ok"
     result_hash: str = ""
     error: str = ""
+
+    @property
+    def effective_mb_s(self) -> float:
+        """Throughput on bytes actually transferred, not just logical bytes."""
+        if self.elapsed_ms <= 0:
+            return 0.0
+        return round((self.wire_bytes / 1e6) / (self.elapsed_ms / 1000), 3)
 
     @property
     def amplification(self) -> float:

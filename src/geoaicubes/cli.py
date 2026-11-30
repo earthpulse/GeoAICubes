@@ -144,6 +144,26 @@ def perf_baseline(
             "--preset", help="quick = representative set; full = every window."
         ),
     ] = "quick",
+    workload: Annotated[
+        str | None,
+        typer.Option(
+            "--workload",
+            help=(
+                "Named workload: io (I*), viz (V*), ai (A1/A2), ndvi (I3). "
+                "Implies scenarios and output directory."
+            ),
+        ),
+    ] = None,
+    hypothesis: Annotated[
+        str,
+        typer.Option(
+            "--hypothesis",
+            help=(
+                "Label for the storage hypothesis under test. Output goes to "
+                "runs/<hypothesis>-<workload>-<local|cloud>."
+            ),
+        ),
+    ] = "baseline",
     out: Annotated[Path | None, typer.Option("--out", help="Output directory.")] = None,
     readers: Annotated[
         str | None, typer.Option("--readers", help="Comma-separated reader ids.")
@@ -152,7 +172,14 @@ def perf_baseline(
         str | None, typer.Option("--stores", help="Comma-separated store names.")
     ] = None,
     scenarios: Annotated[
-        str | None, typer.Option("--scenarios", help="Comma-separated scenario ids.")
+        str | None,
+        typer.Option(
+            "--scenarios",
+            help=(
+                "Comma-separated ids: I0-I3 (I/O), V1,V5 (viewer), "
+                "A1,A2 (AI data path)."
+            ),
+        ),
     ] = None,
     repeats: Annotated[
         int | None, typer.Option("--repeats", help="Repeats per case.")
@@ -166,7 +193,7 @@ def perf_baseline(
     from geoaicubes.perf.env import local_backend, s3_backend
     from geoaicubes.perf.runner import BaselineConfig, run_baseline
 
-    overrides: dict[str, object] = {"cache": cache}
+    overrides: dict[str, object] = {"cache": cache, "hypothesis": hypothesis}
     if readers:
         overrides["readers"] = _parse_csv(readers)
     if stores:
@@ -176,14 +203,33 @@ def perf_baseline(
     if repeats:
         overrides["repeats"] = repeats
 
-    factory = BaselineConfig.full if preset == "full" else BaselineConfig.quick
-    config = factory(**overrides)  # type: ignore[arg-type]
+    if workload:
+        config = BaselineConfig.for_workload(workload, **overrides)  # type: ignore[arg-type]
+    else:
+        factory = BaselineConfig.full if preset == "full" else BaselineConfig.quick
+        config = factory(**overrides)  # type: ignore[arg-type]
     backend_env = local_backend() if backend == "local" else s3_backend()
     result = run_baseline(config, backend_env, out_dir=out, thread_budget=threads)
     typer.echo(
         f"{result['rows']} rows in {result['seconds']}s -> {result['out_dir']} "
         f"(manifest {result['sha']})"
     )
+
+
+@perf_app.command("workloads")
+def perf_workloads() -> None:
+    """List named workloads and the directory each run would write to."""
+    from geoaicubes.perf.env import BackendEnv
+    from geoaicubes.perf.runner import WORKLOADS, run_dir_name
+
+    local = BackendEnv(kind="local", label="local")
+    cloud = BackendEnv(kind="s3", label="s3")
+    for name, spec in WORKLOADS.items():
+        typer.echo(
+            f"{name:6s} scenarios={'+'.join(spec['scenarios']):14s} "
+            f"dirs={run_dir_name(name, local)} "
+            f"| {run_dir_name(name, cloud)}"
+        )
 
 
 @perf_app.command("compare")
