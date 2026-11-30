@@ -6,6 +6,9 @@ Performance measurement for the GeoAICubes demo stores. Scenario ids follow
 Everything runs through `src/geoaicubes/perf/`. Runs are written to `runs/`, which is
 gitignored — copy the artefacts you want to keep.
 
+**Results for the current baseline:** see
+[performance-report.md](performance-report.md) (local vs cloud, 2026-11-30).
+
 ---
 
 ## 1. Setup
