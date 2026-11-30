@@ -6,15 +6,15 @@ import os
 
 import s3fs
 
-from geoaicubes.config import StorageSettings, get_storage_settings
+from geoaicubes.config import S3Settings, get_s3_settings
 
 _DEFAULT_FS: s3fs.S3FileSystem | None = None
 
 
-def get_s3_filesystem(settings: StorageSettings | None = None) -> s3fs.S3FileSystem:
+def get_s3_filesystem(settings: S3Settings | None = None) -> s3fs.S3FileSystem:
     """Shared s3fs client — same bucket/prefix layout as TiTiler ?url= s3:// URIs."""
     global _DEFAULT_FS
-    cfg = settings or get_storage_settings()
+    cfg = settings or get_s3_settings()
     if settings is None and _DEFAULT_FS is not None:
         return _DEFAULT_FS
     fs = s3fs.S3FileSystem(
@@ -32,9 +32,9 @@ def get_s3_filesystem(settings: StorageSettings | None = None) -> s3fs.S3FileSys
     return fs
 
 
-def apply_s3_env(settings: StorageSettings | None = None) -> None:
+def apply_s3_env(settings: S3Settings | None = None) -> None:
     """Align process env with GDAL/rasterio S3 access (TiTiler mount)."""
-    cfg = settings or get_storage_settings()
+    cfg = settings or get_s3_settings()
     os.environ.setdefault("AWS_ACCESS_KEY_ID", cfg.access_key_id)
     os.environ.setdefault("AWS_SECRET_ACCESS_KEY", cfg.secret_access_key)
     os.environ.setdefault("AWS_DEFAULT_REGION", cfg.region)
@@ -46,9 +46,9 @@ def apply_s3_env(settings: StorageSettings | None = None) -> None:
         os.environ.setdefault("AWS_NO_SIGN_REQUEST", "NO")
 
 
-def zarr_mapper_for_uri(uri: str, settings: StorageSettings | None = None):
+def zarr_mapper_for_uri(uri: str, settings: S3Settings | None = None):
     """Fsspec mapper for an s3://…/*.zarr/ URI."""
-    cfg = settings or get_storage_settings()
+    cfg = settings or get_s3_settings()
     apply_s3_env(cfg)
     fs = get_s3_filesystem(cfg)
     path = uri.removeprefix("s3://")

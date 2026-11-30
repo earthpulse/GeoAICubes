@@ -8,22 +8,20 @@ from fastapi.testclient import TestClient
 
 from geoaicubes.api.app import create_app
 from geoaicubes.api.schemas.inventory import ZarrInventoryList, ZarrStoreInventory
-from geoaicubes.config import get_storage_settings
+from geoaicubes.config import get_store_access_from_env
 from geoaicubes.io.inventory import discover_store_ids
 
 _DEMO_STORE = "GeoDataCube_cobertes-sol-v1r0-2023.zarr"
-_GOLDEN_URI = (
-    "s3://data/GEODATACUBE_ZARR_openEO/GeoDataCube_cobertes-sol-v1r0-2023.zarr/"
-)
 _STORE_FIELD_NAMES = frozenset(ZarrStoreInventory.model_fields.keys())
 
 
 def _in_scope_store_ids() -> list[str]:
-    settings = get_storage_settings()
-    root = settings.local_zarr_root()
+    access = get_store_access_from_env()
+    assert access.local is not None
+    root = access.local.local_zarr_root()
     if not root.is_dir():
         pytest.skip(f"Demo Zarr root not found: {root}")
-    ids = discover_store_ids(settings)
+    ids = discover_store_ids(access)
     if not ids:
         pytest.skip(f"No *.zarr stores under {root}")
     return ids
@@ -74,12 +72,11 @@ def test_inventory_golden_store_schema_fields(client: TestClient) -> None:
     store = detail_resp.json()
     parsed = _assert_store_schema_shape(store)
 
+    access = get_store_access_from_env()
+    assert access.local is not None
     assert parsed.id == _DEMO_STORE
-    assert parsed.uri == _GOLDEN_URI
-    golden_path = (
-        "data/GEODATACUBE_ZARR_openEO/GeoDataCube_cobertes-sol-v1r0-2023.zarr/"
-    )
-    assert parsed.path == golden_path
+    assert parsed.uri == access.store_s3_uri(_DEMO_STORE)
+    assert parsed.path == access.local.store_host_path(_DEMO_STORE)
     assert parsed.status == "ok"
     assert parsed.dims == ["y", "x"]
     assert parsed.crs == "EPSG:25831"

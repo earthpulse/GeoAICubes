@@ -4,7 +4,8 @@ from __future__ import annotations
 
 import pytest
 
-from geoaicubes.config import get_storage_settings
+from geoaicubes.config import get_store_access_from_env
+from geoaicubes.demo.icgc_derived import UPDATED_STORES
 from geoaicubes.io.inventory import open_dataset_for_tests
 from geoaicubes.io.render import (
     infer_render_capability,
@@ -14,15 +15,16 @@ from geoaicubes.io.render import (
 
 @pytest.fixture(scope="module")
 def demo_ds():
-    settings = get_storage_settings()
-    root = settings.local_zarr_root()
+    access = get_store_access_from_env()
+    assert access.local is not None
+    root = access.local.local_zarr_root()
     if not root.is_dir():
         pytest.skip(f"Demo Zarr root not found: {root}")
-    store_id = "Geodatacube_orto2024.zarr"
+    store_id = UPDATED_STORES["orto"]
     path = root / store_id
     if not path.is_dir():
         pytest.skip(f"Missing {store_id}")
-    return open_dataset_for_tests(settings, store_id)
+    return open_dataset_for_tests(access, store_id)
 
 
 def test_orto_infers_named_rgb_bands(demo_ds) -> None:
@@ -36,12 +38,13 @@ def test_orto_infers_named_rgb_bands(demo_ds) -> None:
 
 
 def test_cobertes_infers_categorical() -> None:
-    settings = get_storage_settings()
+    access = get_store_access_from_env()
+    assert access.local is not None
     store_id = "GeoDataCube_cobertes-sol-v1r0-2023.zarr"
-    path = settings.local_zarr_root() / store_id
+    path = access.local.local_zarr_root() / store_id
     if not path.is_dir():
         pytest.skip("cobertes store missing")
-    ds = open_dataset_for_tests(settings, store_id)
+    ds = open_dataset_for_tests(access, store_id)
     cap = infer_render_capability(ds, "data", None)
     ds.close()
     assert cap is not None

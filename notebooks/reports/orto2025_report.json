@@ -1,0 +1,251 @@
+{
+  "store": "/home/juan/Desktop/GeoAICubes/data/GEODATACUBE_ZARR_openEO/Geodatacube_orto2025.zarr",
+  "label": "orto2025",
+  "on_disk": {
+    "encoded_bytes": 35255588275,
+    "encoded_mib": 33622.35,
+    "file_count": 653
+  },
+  "zarr_root": {
+    "zarr_format": 3,
+    "consolidated": "inline",
+    "root_attrs_keys": [
+      "Conventions",
+      "bounds",
+      "coordinates",
+      "count",
+      "crs",
+      "dtype",
+      "height",
+      "transform",
+      "width"
+    ]
+  },
+  "arrays_physical": {
+    "bands": {
+      "shape": [
+        4
+      ],
+      "dtype": "string",
+      "dims": [
+        "bands"
+      ],
+      "chunk_shape": [
+        4
+      ],
+      "fill_value": "",
+      "codec_names": [
+        "vlen-utf8",
+        "zstd"
+      ],
+      "shard_inner_chunk_shape": null,
+      "compression_detail": [
+        "vlen-utf8",
+        "zstd"
+      ],
+      "chunk_counts_per_dim": [
+        1
+      ],
+      "num_chunks": 1,
+      "logical_bytes_per_array_chunk": 4
+    },
+    "data": {
+      "shape": [
+        4,
+        78400,
+        128000
+      ],
+      "dtype": "uint8",
+      "dims": [
+        "bands",
+        "y",
+        "x"
+      ],
+      "chunk_shape": [
+        4,
+        4096,
+        4096
+      ],
+      "fill_value": 0,
+      "codec_names": [
+        "sharding_indexed"
+      ],
+      "shard_inner_chunk_shape": [
+        4,
+        512,
+        512
+      ],
+      "compression_detail": [
+        "bytes",
+        "blosc({'typesize': 1, 'cname': 'zstd', 'clevel': 7, 'shuffle': 'bitshuffle', 'blocksize': 0})"
+      ],
+      "chunk_counts_per_dim": [
+        1,
+        20,
+        32
+      ],
+      "num_chunks": 640,
+      "logical_bytes_per_array_chunk": 67108864,
+      "logical_bytes_per_inner_chunk": 1048576
+    },
+    "spatial_ref": {
+      "shape": [],
+      "dtype": "int64",
+      "dims": null,
+      "chunk_shape": [],
+      "fill_value": 0,
+      "codec_names": [
+        "bytes",
+        "zstd"
+      ],
+      "shard_inner_chunk_shape": null,
+      "compression_detail": [
+        "zstd"
+      ]
+    },
+    "x": {
+      "shape": [
+        128000
+      ],
+      "dtype": "float64",
+      "dims": [
+        "x"
+      ],
+      "chunk_shape": [
+        32000
+      ],
+      "fill_value": 0.0,
+      "codec_names": [
+        "bytes",
+        "zstd"
+      ],
+      "shard_inner_chunk_shape": null,
+      "compression_detail": [
+        "zstd"
+      ],
+      "chunk_counts_per_dim": [
+        4
+      ],
+      "num_chunks": 4,
+      "logical_bytes_per_array_chunk": 256000
+    },
+    "y": {
+      "shape": [
+        78400
+      ],
+      "dtype": "float64",
+      "dims": [
+        "y"
+      ],
+      "chunk_shape": [
+        39200
+      ],
+      "fill_value": 0.0,
+      "codec_names": [
+        "bytes",
+        "zstd"
+      ],
+      "shard_inner_chunk_shape": null,
+      "compression_detail": [
+        "zstd"
+      ],
+      "chunk_counts_per_dim": [
+        2
+      ],
+      "num_chunks": 2,
+      "logical_bytes_per_array_chunk": 313600
+    }
+  },
+  "open_ms": 20.13,
+  "logical": {
+    "crs": "EPSG:25831",
+    "extent_xy": [
+      427000.125,
+      4611300.125,
+      458999.875,
+      4630899.875
+    ],
+    "pixel_size_m": {
+      "x": 0.25,
+      "y": 0.25
+    },
+    "dims": {
+      "bands": 4,
+      "y": 78400,
+      "x": 128000
+    },
+    "coords": {
+      "bands": "StringDType()",
+      "spatial_ref": "int64",
+      "x": "float64",
+      "y": "float64"
+    },
+    "dataset_attrs": {
+      "bounds": [
+        427000.0,
+        4611300.0,
+        459000.0,
+        4630900.0
+      ],
+      "transform": [
+        0.25,
+        0.0,
+        427000.0,
+        0.0,
+        -0.25,
+        4630900.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "width": 128000,
+      "height": 78400,
+      "count": 4,
+      "dtype": "uint8"
+    },
+    "primary_variable": "data",
+    "time": null,
+    "perf_windows": {
+      "256_px_side_m": 64.0,
+      "640_m_square_px": 2560
+    }
+  },
+  "variables": [
+    {
+      "name": "data",
+      "dims": [
+        "bands",
+        "y",
+        "x"
+      ],
+      "dtype": "uint8",
+      "shape": [
+        4,
+        78400,
+        128000
+      ],
+      "logical_mib": 38281.25,
+      "xarray_encoding_chunks": {
+        "bands": 4,
+        "y": 512,
+        "x": 512
+      },
+      "attrs_nodata": null,
+      "scale_factor": null,
+      "add_offset": null,
+      "attrs_sample_keys": [
+        "grid_mapping"
+      ]
+    }
+  ],
+  "first_scalar_read_ms": 5.84,
+  "first_window_read": {
+    "selection": {
+      "y": "slice(0, 256, None)",
+      "x": "slice(0, 256, None)",
+      "bands": 0
+    },
+    "logical_bytes": 65536,
+    "ms": 6.93
+  }
+}

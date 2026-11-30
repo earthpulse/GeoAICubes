@@ -1,0 +1,386 @@
+2026-11-30 10:55:12 INFO [build_data_updates] Source: /home/juan/Desktop/GeoAICubes/data/GEODATACUBE_ZARR_openEO
+2026-11-30 10:55:12 INFO [build_data_updates] Output: /home/juan/Desktop/GeoAICubes/data/updated
+2026-11-30 10:55:12 INFO [build_data_updates] Starting cobertes — Cobertes — legend + colormap attrs
+2026-11-30 10:55:14 INFO [build_data_updates] Finished cobertes in 1.7 s → /home/juan/Desktop/GeoAICubes/data/updated/GeoDataCube_cobertes-sol-v1r0-2023.zarr
+2026-11-30 10:55:14 INFO [build_data_updates] Starting sentinel — Sentinel-2 — band dim labels B02…B12
+2026-11-30 10:55:37 INFO [build_data_updates] Finished sentinel in 23.5 s → /home/juan/Desktop/GeoAICubes/data/updated/Geodatacube_S22024_2025.zarr
+2026-11-30 10:55:37 INFO [build_data_updates] Starting ndsm — nDSM — merge 2024+2025 on time
+2026-11-30 10:55:46 INFO [build_data_updates] Finished ndsm in 9.0 s → /home/juan/Desktop/GeoAICubes/data/updated/Geodatacube_nDSM_2024_2025.zarr
+2026-11-30 10:55:46 INFO [build_data_updates] Starting orto — Orto — merge 2024+2025 + band labels (~70 GiB)
+2026-11-30 10:56:21 ERROR [build_data_updates] orto failed
+Traceback (most recent call last):
+  File "/home/juan/Desktop/GeoAICubes/scripts/build_data_updates.py", line 137, in main
+    out_path = fn(source, output)
+               ^^^^^^^^^^^^^^^^^^
+  File "/home/juan/Desktop/GeoAICubes/src/geoaicubes/demo/icgc_derived.py", line 95, in build_orto_merged
+    return zd.merge_zarr_on_time(
+           ^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/juan/Desktop/GeoAICubes/src/geoaicubes/io/zarr_derive.py", line 309, in merge_zarr_on_time
+    merged = merge_on_time(opened, time_labels, dim_order=dim_order)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/juan/Desktop/GeoAICubes/src/geoaicubes/io/zarr_derive.py", line 165, in merge_on_time
+    parts.append(ds.expand_dims({time_dim: [np.datetime64(t)]}))
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/xarray/core/dataset.py", line 4756, in expand_dims
+    variables[k] = v.set_dims(dict(all_dims))
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/xarray/util/deprecation_helpers.py", line 144, in wrapper
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/xarray/core/variable.py", line 1506, in set_dims
+    expanded_data = self.data[indexer]
+                    ^^^^^^^^^
+  File "/home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/xarray/core/variable.py", line 466, in data
+    duck_array = self._data.get_duck_array()
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/xarray/core/indexing.py", line 976, in get_duck_array
+    duck_array = self.array.get_duck_array()
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/xarray/core/indexing.py", line 930, in get_duck_array
+    return self.array.get_duck_array()
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/xarray/core/indexing.py", line 770, in get_duck_array
+    array = self.array[self.key]
+            ~~~~~~~~~~^^^^^^^^^^
+  File "/home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/xarray/backends/zarr.py", line 296, in __getitem__
+    value = indexing.explicit_indexing_adapter(
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/xarray/core/indexing.py", line 1162, in explicit_indexing_adapter
+    result = raw_indexing_method(raw_key.tuple)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/xarray/backends/zarr.py", line 264, in _getitem
+    return self._array[key]
+           ~~~~~~~~~~~^^^^^
+  File "/home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/zarr/core/array.py", line 2763, in __getitem__
+    return self.get_orthogonal_selection(pure_selection, fields=fields)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/zarr/core/array.py", line 3240, in get_orthogonal_selection
+    return sync(
+           ^^^^^
+  File "/home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/zarr/core/sync.py", line 155, in sync
+    raise return_result
+  File "/home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/zarr/core/sync.py", line 116, in _runner
+    return await coro
+           ^^^^^^^^^^
+  File "/home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/zarr/core/array.py", line 1489, in _get_selection
+    return await _get_selection(
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/zarr/core/array.py", line 5738, in _get_selection
+    results = await codec_pipeline.read(
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/zarr/core/codec_pipeline.py", line 852, in read
+    batch_results = await concurrent_map(
+                    ^^^^^^^^^^^^^^^^^^^^^
+  File "/home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/zarr/core/common.py", line 145, in concurrent_map
+    return await asyncio.gather(*concurrent_iter(items, func, limit))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/zarr/core/common.py", line 135, in run
+    return await func(*item)
+           ^^^^^^^^^^^^^^^^^
+  File "/home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/zarr/core/codec_pipeline.py", line 782, in read_batch
+    chunk_array_batch = await self.decode_partial_batch(
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/zarr/core/codec_pipeline.py", line 733, in decode_partial_batch
+    return await codec.decode_partial(batch_info)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/zarr/abc/codec.py", line 271, in decode_partial
+    return await concurrent_map(
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/zarr/core/common.py", line 145, in concurrent_map
+    return await asyncio.gather(*concurrent_iter(items, func, limit))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/zarr/core/common.py", line 135, in run
+    return await func(*item)
+           ^^^^^^^^^^^^^^^^^
+  File "/home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/zarr/codecs/sharding.py", line 1116, in _decode_partial_single
+    shard_dict_maybe = await self._load_full_shard_maybe(
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/zarr/codecs/sharding.py", line 1720, in _load_full_shard_maybe
+    await _ShardReader.from_bytes(shard_bytes, self, chunks_per_shard)
+  File "/home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/zarr/codecs/sharding.py", line 342, in from_bytes
+    obj.index = await codec._decode_shard_index(shard_index_bytes, chunks_per_shard)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/zarr/codecs/sharding.py", line 1580, in _decode_shard_index
+    return self._decode_shard_index_sync(index_bytes, chunks_per_shard)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/zarr/codecs/sharding.py", line 702, in _decode_shard_index_sync
+    index_array = index_transform.decode_chunk(index_bytes, index_spec)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/zarr/core/chunk_utils.py", line 321, in decode_chunk
+    data = bb_codec._decode_sync(data, ab_spec)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/zarr/codecs/crc32c_.py", line 47, in _decode_sync
+    raise ValueError(
+ValueError: Stored and computed checksum do not match. Stored: b'\x14\xe7<l'. Computed: b'\x07t\r\t'.
+2026-11-30 10:56:21 ERROR [build_data_updates] Failed steps: orto
+2026-11-30 10:56:21 ERROR [asyncio] Task was destroyed but it is pending!
+task: <Task pending name='Task-502251' coro=<concurrent_iter.<locals>.run() running at /home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/zarr/core/common.py:135> wait_for=<_GatheringFuture pending cb=[Task.task_wakeup()]> cb=[gather.<locals>._done_callback() at /home/juan/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/asyncio/tasks.py:767]>
+2026-11-30 10:56:21 ERROR [asyncio] Task was destroyed but it is pending!
+task: <Task pending name='Task-502423' coro=<concurrent_iter.<locals>.run() running at /home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/zarr/core/common.py:135> wait_for=<_GatheringFuture pending cb=[Task.task_wakeup()]> cb=[gather.<locals>._done_callback() at /home/juan/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/asyncio/tasks.py:767]>
+2026-11-30 10:56:21 ERROR [asyncio] Task was destroyed but it is pending!
+task: <Task pending name='Task-429664' coro=<concurrent_iter.<locals>.run() running at /home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/zarr/core/common.py:135> wait_for=<_GatheringFuture pending cb=[Task.task_wakeup()]> cb=[gather.<locals>._done_callback() at /home/juan/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/asyncio/tasks.py:767]>
+2026-11-30 10:56:21 ERROR [asyncio] Task was destroyed but it is pending!
+task: <Task pending name='Task-429663' coro=<concurrent_iter.<locals>.run() running at /home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/zarr/core/common.py:135> wait_for=<_GatheringFuture pending cb=[Task.task_wakeup()]> cb=[gather.<locals>._done_callback() at /home/juan/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/asyncio/tasks.py:767]>
+2026-11-30 10:56:21 ERROR [asyncio] Task was destroyed but it is pending!
+task: <Task pending name='Task-503347' coro=<concurrent_iter.<locals>.run() running at /home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/zarr/core/common.py:133> cb=[gather.<locals>._done_callback() at /home/juan/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/asyncio/tasks.py:767]>
+2026-11-30 10:56:21 ERROR [asyncio] Task was destroyed but it is pending!
+task: <Task pending name='Task-503348' coro=<concurrent_iter.<locals>.run() running at /home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/zarr/core/common.py:133> cb=[gather.<locals>._done_callback() at /home/juan/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/asyncio/tasks.py:767]>
+2026-11-30 10:56:21 ERROR [asyncio] Task was destroyed but it is pending!
+task: <Task pending name='Task-503349' coro=<concurrent_iter.<locals>.run() running at /home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/zarr/core/common.py:133> cb=[gather.<locals>._done_callback() at /home/juan/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/asyncio/tasks.py:767]>
+2026-11-30 10:56:21 ERROR [asyncio] Task was destroyed but it is pending!
+task: <Task pending name='Task-503350' coro=<concurrent_iter.<locals>.run() running at /home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/zarr/core/common.py:133> cb=[gather.<locals>._done_callback() at /home/juan/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/asyncio/tasks.py:767]>
+2026-11-30 10:56:21 ERROR [asyncio] Task was destroyed but it is pending!
+task: <Task pending name='Task-503223' coro=<concurrent_iter.<locals>.run() running at /home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/zarr/core/common.py:133> cb=[gather.<locals>._done_callback() at /home/juan/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/asyncio/tasks.py:767]>
+2026-11-30 10:56:21 ERROR [asyncio] Task was destroyed but it is pending!
+task: <Task pending name='Task-503224' coro=<concurrent_iter.<locals>.run() running at /home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/zarr/core/common.py:133> cb=[gather.<locals>._done_callback() at /home/juan/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/asyncio/tasks.py:767]>
+2026-11-30 10:56:21 ERROR [asyncio] Task was destroyed but it is pending!
+task: <Task pending name='Task-503225' coro=<concurrent_iter.<locals>.run() running at /home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/zarr/core/common.py:133> cb=[gather.<locals>._done_callback() at /home/juan/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/asyncio/tasks.py:767]>
+2026-11-30 10:56:21 ERROR [asyncio] Task was destroyed but it is pending!
+task: <Task pending name='Task-503226' coro=<concurrent_iter.<locals>.run() running at /home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/zarr/core/common.py:133> cb=[gather.<locals>._done_callback() at /home/juan/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/asyncio/tasks.py:767]>
+2026-11-30 10:56:21 ERROR [asyncio] Task was destroyed but it is pending!
+task: <Task pending name='Task-503227' coro=<concurrent_iter.<locals>.run() running at /home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/zarr/core/common.py:133> cb=[gather.<locals>._done_callback() at /home/juan/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/asyncio/tasks.py:767]>
+2026-11-30 10:56:21 ERROR [asyncio] Task was destroyed but it is pending!
+task: <Task pending name='Task-503228' coro=<concurrent_iter.<locals>.run() running at /home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/zarr/core/common.py:133> cb=[gather.<locals>._done_callback() at /home/juan/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/asyncio/tasks.py:767]>
+2026-11-30 10:56:21 ERROR [asyncio] Task was destroyed but it is pending!
+task: <Task pending name='Task-503229' coro=<concurrent_iter.<locals>.run() running at /home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/zarr/core/common.py:133> cb=[gather.<locals>._done_callback() at /home/juan/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/asyncio/tasks.py:767]>
+2026-11-30 10:56:21 ERROR [asyncio] Task was destroyed but it is pending!
+task: <Task pending name='Task-503230' coro=<concurrent_iter.<locals>.run() running at /home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/zarr/core/common.py:133> cb=[gather.<locals>._done_callback() at /home/juan/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/asyncio/tasks.py:767]>
+2026-11-30 10:56:21 ERROR [asyncio] Task was destroyed but it is pending!
+task: <Task pending name='Task-503231' coro=<concurrent_iter.<locals>.run() running at /home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/zarr/core/common.py:133> cb=[gather.<locals>._done_callback() at /home/juan/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/asyncio/tasks.py:767]>
+2026-11-30 10:56:21 ERROR [asyncio] Task was destroyed but it is pending!
+task: <Task pending name='Task-503232' coro=<concurrent_iter.<locals>.run() running at /home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/zarr/core/common.py:133> cb=[gather.<locals>._done_callback() at /home/juan/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/asyncio/tasks.py:767]>
+2026-11-30 10:56:21 ERROR [asyncio] Task was destroyed but it is pending!
+task: <Task pending name='Task-503233' coro=<concurrent_iter.<locals>.run() running at /home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/zarr/core/common.py:133> cb=[gather.<locals>._done_callback() at /home/juan/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/asyncio/tasks.py:767]>
+2026-11-30 10:56:21 ERROR [asyncio] Task was destroyed but it is pending!
+task: <Task pending name='Task-503234' coro=<concurrent_iter.<locals>.run() running at /home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/zarr/core/common.py:133> cb=[gather.<locals>._done_callback() at /home/juan/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/asyncio/tasks.py:767]>
+2026-11-30 10:56:21 ERROR [asyncio] Task was destroyed but it is pending!
+task: <Task pending name='Task-503235' coro=<concurrent_iter.<locals>.run() running at /home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/zarr/core/common.py:133> cb=[gather.<locals>._done_callback() at /home/juan/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/asyncio/tasks.py:767]>
+2026-11-30 10:56:21 ERROR [asyncio] Task was destroyed but it is pending!
+task: <Task pending name='Task-503236' coro=<concurrent_iter.<locals>.run() running at /home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/zarr/core/common.py:133> cb=[gather.<locals>._done_callback() at /home/juan/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/asyncio/tasks.py:767]>
+2026-11-30 10:56:21 ERROR [asyncio] Task was destroyed but it is pending!
+task: <Task pending name='Task-503237' coro=<concurrent_iter.<locals>.run() running at /home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/zarr/core/common.py:133> cb=[gather.<locals>._done_callback() at /home/juan/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/asyncio/tasks.py:767]>
+2026-11-30 10:56:21 ERROR [asyncio] Task was destroyed but it is pending!
+task: <Task pending name='Task-503238' coro=<concurrent_iter.<locals>.run() running at /home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/zarr/core/common.py:133> cb=[gather.<locals>._done_callback() at /home/juan/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/asyncio/tasks.py:767]>
+2026-11-30 10:56:21 ERROR [asyncio] Task was destroyed but it is pending!
+task: <Task pending name='Task-503239' coro=<concurrent_iter.<locals>.run() running at /home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/zarr/core/common.py:133> cb=[gather.<locals>._done_callback() at /home/juan/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/asyncio/tasks.py:767]>
+2026-11-30 10:56:21 ERROR [asyncio] Task was destroyed but it is pending!
+task: <Task pending name='Task-503240' coro=<concurrent_iter.<locals>.run() running at /home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/zarr/core/common.py:133> cb=[gather.<locals>._done_callback() at /home/juan/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/asyncio/tasks.py:767]>
+2026-11-30 10:56:21 ERROR [asyncio] Task was destroyed but it is pending!
+task: <Task pending name='Task-503241' coro=<concurrent_iter.<locals>.run() running at /home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/zarr/core/common.py:133> cb=[gather.<locals>._done_callback() at /home/juan/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/asyncio/tasks.py:767]>
+2026-11-30 10:56:21 ERROR [asyncio] Task was destroyed but it is pending!
+task: <Task pending name='Task-503242' coro=<concurrent_iter.<locals>.run() running at /home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/zarr/core/common.py:133> cb=[gather.<locals>._done_callback() at /home/juan/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/asyncio/tasks.py:767]>
+2026-11-30 10:56:21 ERROR [asyncio] Task was destroyed but it is pending!
+task: <Task pending name='Task-503243' coro=<concurrent_iter.<locals>.run() running at /home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/zarr/core/common.py:133> cb=[gather.<locals>._done_callback() at /home/juan/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/asyncio/tasks.py:767]>
+2026-11-30 10:56:21 ERROR [asyncio] Task was destroyed but it is pending!
+task: <Task pending name='Task-503244' coro=<concurrent_iter.<locals>.run() running at /home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/zarr/core/common.py:133> cb=[gather.<locals>._done_callback() at /home/juan/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/asyncio/tasks.py:767]>
+2026-11-30 10:56:21 ERROR [asyncio] Task was destroyed but it is pending!
+task: <Task pending name='Task-503245' coro=<concurrent_iter.<locals>.run() running at /home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/zarr/core/common.py:133> cb=[gather.<locals>._done_callback() at /home/juan/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/asyncio/tasks.py:767]>
+2026-11-30 10:56:21 ERROR [asyncio] Task was destroyed but it is pending!
+task: <Task pending name='Task-503246' coro=<concurrent_iter.<locals>.run() running at /home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/zarr/core/common.py:133> cb=[gather.<locals>._done_callback() at /home/juan/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/asyncio/tasks.py:767]>
+2026-11-30 10:56:21 ERROR [asyncio] Task was destroyed but it is pending!
+task: <Task pending name='Task-503247' coro=<concurrent_iter.<locals>.run() running at /home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/zarr/core/common.py:133> cb=[gather.<locals>._done_callback() at /home/juan/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/asyncio/tasks.py:767]>
+2026-11-30 10:56:21 ERROR [asyncio] Task was destroyed but it is pending!
+task: <Task pending name='Task-503248' coro=<concurrent_iter.<locals>.run() running at /home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/zarr/core/common.py:133> cb=[gather.<locals>._done_callback() at /home/juan/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/asyncio/tasks.py:767]>
+2026-11-30 10:56:21 ERROR [asyncio] Task was destroyed but it is pending!
+task: <Task pending name='Task-503249' coro=<concurrent_iter.<locals>.run() running at /home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/zarr/core/common.py:133> cb=[gather.<locals>._done_callback() at /home/juan/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/asyncio/tasks.py:767]>
+2026-11-30 10:56:21 ERROR [asyncio] Task was destroyed but it is pending!
+task: <Task pending name='Task-503250' coro=<concurrent_iter.<locals>.run() running at /home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/zarr/core/common.py:133> cb=[gather.<locals>._done_callback() at /home/juan/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/asyncio/tasks.py:767]>
+2026-11-30 10:56:21 ERROR [asyncio] Task was destroyed but it is pending!
+task: <Task pending name='Task-503251' coro=<concurrent_iter.<locals>.run() running at /home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/zarr/core/common.py:133> cb=[gather.<locals>._done_callback() at /home/juan/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/asyncio/tasks.py:767]>
+2026-11-30 10:56:21 ERROR [asyncio] Task was destroyed but it is pending!
+task: <Task pending name='Task-503252' coro=<concurrent_iter.<locals>.run() running at /home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/zarr/core/common.py:133> cb=[gather.<locals>._done_callback() at /home/juan/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/asyncio/tasks.py:767]>
+2026-11-30 10:56:21 ERROR [asyncio] Task was destroyed but it is pending!
+task: <Task pending name='Task-503253' coro=<concurrent_iter.<locals>.run() running at /home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/zarr/core/common.py:133> cb=[gather.<locals>._done_callback() at /home/juan/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/asyncio/tasks.py:767]>
+2026-11-30 10:56:21 ERROR [asyncio] Task was destroyed but it is pending!
+task: <Task pending name='Task-503254' coro=<concurrent_iter.<locals>.run() running at /home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/zarr/core/common.py:133> cb=[gather.<locals>._done_callback() at /home/juan/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/asyncio/tasks.py:767]>
+2026-11-30 10:56:21 ERROR [asyncio] Task was destroyed but it is pending!
+task: <Task pending name='Task-503255' coro=<concurrent_iter.<locals>.run() running at /home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/zarr/core/common.py:133> cb=[gather.<locals>._done_callback() at /home/juan/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/asyncio/tasks.py:767]>
+2026-11-30 10:56:21 ERROR [asyncio] Task was destroyed but it is pending!
+task: <Task pending name='Task-503256' coro=<concurrent_iter.<locals>.run() running at /home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/zarr/core/common.py:133> cb=[gather.<locals>._done_callback() at /home/juan/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/asyncio/tasks.py:767]>
+2026-11-30 10:56:21 ERROR [asyncio] Task was destroyed but it is pending!
+task: <Task pending name='Task-503257' coro=<concurrent_iter.<locals>.run() running at /home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/zarr/core/common.py:133> cb=[gather.<locals>._done_callback() at /home/juan/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/asyncio/tasks.py:767]>
+2026-11-30 10:56:21 ERROR [asyncio] Task was destroyed but it is pending!
+task: <Task pending name='Task-503258' coro=<concurrent_iter.<locals>.run() running at /home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/zarr/core/common.py:133> cb=[gather.<locals>._done_callback() at /home/juan/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/asyncio/tasks.py:767]>
+2026-11-30 10:56:21 ERROR [asyncio] Task was destroyed but it is pending!
+task: <Task pending name='Task-503259' coro=<concurrent_iter.<locals>.run() running at /home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/zarr/core/common.py:133> cb=[gather.<locals>._done_callback() at /home/juan/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/asyncio/tasks.py:767]>
+2026-11-30 10:56:21 ERROR [asyncio] Task was destroyed but it is pending!
+task: <Task pending name='Task-503260' coro=<concurrent_iter.<locals>.run() running at /home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/zarr/core/common.py:133> cb=[gather.<locals>._done_callback() at /home/juan/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/asyncio/tasks.py:767]>
+2026-11-30 10:56:21 ERROR [asyncio] Task was destroyed but it is pending!
+task: <Task pending name='Task-503261' coro=<concurrent_iter.<locals>.run() running at /home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/zarr/core/common.py:133> cb=[gather.<locals>._done_callback() at /home/juan/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/asyncio/tasks.py:767]>
+2026-11-30 10:56:21 ERROR [asyncio] Task was destroyed but it is pending!
+task: <Task pending name='Task-503262' coro=<concurrent_iter.<locals>.run() running at /home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/zarr/core/common.py:133> cb=[gather.<locals>._done_callback() at /home/juan/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/asyncio/tasks.py:767]>
+2026-11-30 10:56:21 ERROR [asyncio] Task was destroyed but it is pending!
+task: <Task pending name='Task-503263' coro=<concurrent_iter.<locals>.run() running at /home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/zarr/core/common.py:133> cb=[gather.<locals>._done_callback() at /home/juan/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/asyncio/tasks.py:767]>
+2026-11-30 10:56:21 ERROR [asyncio] Task was destroyed but it is pending!
+task: <Task pending name='Task-503264' coro=<concurrent_iter.<locals>.run() running at /home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/zarr/core/common.py:133> cb=[gather.<locals>._done_callback() at /home/juan/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/asyncio/tasks.py:767]>
+2026-11-30 10:56:21 ERROR [asyncio] Task was destroyed but it is pending!
+task: <Task pending name='Task-503265' coro=<concurrent_iter.<locals>.run() running at /home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/zarr/core/common.py:133> cb=[gather.<locals>._done_callback() at /home/juan/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/asyncio/tasks.py:767]>
+2026-11-30 10:56:21 ERROR [asyncio] Task was destroyed but it is pending!
+task: <Task pending name='Task-503266' coro=<concurrent_iter.<locals>.run() running at /home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/zarr/core/common.py:133> cb=[gather.<locals>._done_callback() at /home/juan/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/asyncio/tasks.py:767]>
+2026-11-30 10:56:21 ERROR [asyncio] Task was destroyed but it is pending!
+task: <Task pending name='Task-503267' coro=<concurrent_iter.<locals>.run() running at /home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/zarr/core/common.py:133> cb=[gather.<locals>._done_callback() at /home/juan/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/asyncio/tasks.py:767]>
+2026-11-30 10:56:21 ERROR [asyncio] Task was destroyed but it is pending!
+task: <Task pending name='Task-503268' coro=<concurrent_iter.<locals>.run() running at /home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/zarr/core/common.py:133> cb=[gather.<locals>._done_callback() at /home/juan/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/asyncio/tasks.py:767]>
+2026-11-30 10:56:21 ERROR [asyncio] Task was destroyed but it is pending!
+task: <Task pending name='Task-503269' coro=<concurrent_iter.<locals>.run() running at /home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/zarr/core/common.py:133> cb=[gather.<locals>._done_callback() at /home/juan/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/asyncio/tasks.py:767]>
+2026-11-30 10:56:21 ERROR [asyncio] Task was destroyed but it is pending!
+task: <Task pending name='Task-503270' coro=<concurrent_iter.<locals>.run() running at /home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/zarr/core/common.py:133> cb=[gather.<locals>._done_callback() at /home/juan/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/asyncio/tasks.py:767]>
+2026-11-30 10:56:21 ERROR [asyncio] Task was destroyed but it is pending!
+task: <Task pending name='Task-503271' coro=<concurrent_iter.<locals>.run() running at /home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/zarr/core/common.py:133> cb=[gather.<locals>._done_callback() at /home/juan/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/asyncio/tasks.py:767]>
+2026-11-30 10:56:21 ERROR [asyncio] Task was destroyed but it is pending!
+task: <Task pending name='Task-503272' coro=<concurrent_iter.<locals>.run() running at /home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/zarr/core/common.py:133> cb=[gather.<locals>._done_callback() at /home/juan/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/asyncio/tasks.py:767]>
+2026-11-30 10:56:21 ERROR [asyncio] Task was destroyed but it is pending!
+task: <Task pending name='Task-503273' coro=<concurrent_iter.<locals>.run() running at /home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/zarr/core/common.py:133> cb=[gather.<locals>._done_callback() at /home/juan/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/asyncio/tasks.py:767]>
+2026-11-30 10:56:21 ERROR [asyncio] Task was destroyed but it is pending!
+task: <Task pending name='Task-503274' coro=<concurrent_iter.<locals>.run() running at /home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/zarr/core/common.py:133> cb=[gather.<locals>._done_callback() at /home/juan/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/asyncio/tasks.py:767]>
+2026-11-30 10:56:21 ERROR [asyncio] Task was destroyed but it is pending!
+task: <Task pending name='Task-503275' coro=<concurrent_iter.<locals>.run() running at /home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/zarr/core/common.py:133> cb=[gather.<locals>._done_callback() at /home/juan/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/asyncio/tasks.py:767]>
+2026-11-30 10:56:21 ERROR [asyncio] Task was destroyed but it is pending!
+task: <Task pending name='Task-503276' coro=<concurrent_iter.<locals>.run() running at /home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/zarr/core/common.py:133> cb=[gather.<locals>._done_callback() at /home/juan/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/asyncio/tasks.py:767]>
+2026-11-30 10:56:21 ERROR [asyncio] Task was destroyed but it is pending!
+task: <Task pending name='Task-503277' coro=<concurrent_iter.<locals>.run() running at /home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/zarr/core/common.py:133> cb=[gather.<locals>._done_callback() at /home/juan/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/asyncio/tasks.py:767]>
+2026-11-30 10:56:21 ERROR [asyncio] Task was destroyed but it is pending!
+task: <Task pending name='Task-503278' coro=<concurrent_iter.<locals>.run() running at /home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/zarr/core/common.py:133> cb=[gather.<locals>._done_callback() at /home/juan/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/asyncio/tasks.py:767]>
+2026-11-30 10:56:21 ERROR [asyncio] Task was destroyed but it is pending!
+task: <Task pending name='Task-503279' coro=<concurrent_iter.<locals>.run() running at /home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/zarr/core/common.py:133> cb=[gather.<locals>._done_callback() at /home/juan/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/asyncio/tasks.py:767]>
+2026-11-30 10:56:21 ERROR [asyncio] Task was destroyed but it is pending!
+task: <Task pending name='Task-503280' coro=<concurrent_iter.<locals>.run() running at /home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/zarr/core/common.py:133> cb=[gather.<locals>._done_callback() at /home/juan/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/asyncio/tasks.py:767]>
+2026-11-30 10:56:21 ERROR [asyncio] Task was destroyed but it is pending!
+task: <Task pending name='Task-503281' coro=<concurrent_iter.<locals>.run() running at /home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/zarr/core/common.py:133> cb=[gather.<locals>._done_callback() at /home/juan/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/asyncio/tasks.py:767]>
+2026-11-30 10:56:21 ERROR [asyncio] Task was destroyed but it is pending!
+task: <Task pending name='Task-503282' coro=<concurrent_iter.<locals>.run() running at /home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/zarr/core/common.py:133> cb=[gather.<locals>._done_callback() at /home/juan/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/asyncio/tasks.py:767]>
+2026-11-30 10:56:21 ERROR [asyncio] Task was destroyed but it is pending!
+task: <Task pending name='Task-503283' coro=<concurrent_iter.<locals>.run() running at /home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/zarr/core/common.py:133> cb=[gather.<locals>._done_callback() at /home/juan/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/asyncio/tasks.py:767]>
+2026-11-30 10:56:21 ERROR [asyncio] Task was destroyed but it is pending!
+task: <Task pending name='Task-503284' coro=<concurrent_iter.<locals>.run() running at /home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/zarr/core/common.py:133> cb=[gather.<locals>._done_callback() at /home/juan/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/asyncio/tasks.py:767]>
+2026-11-30 10:56:21 ERROR [asyncio] Task was destroyed but it is pending!
+task: <Task pending name='Task-503285' coro=<concurrent_iter.<locals>.run() running at /home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/zarr/core/common.py:133> cb=[gather.<locals>._done_callback() at /home/juan/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/asyncio/tasks.py:767]>
+2026-11-30 10:56:21 ERROR [asyncio] Task was destroyed but it is pending!
+task: <Task pending name='Task-503286' coro=<concurrent_iter.<locals>.run() running at /home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/zarr/core/common.py:133> cb=[gather.<locals>._done_callback() at /home/juan/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/asyncio/tasks.py:767]>
+2026-11-30 10:56:21 ERROR [asyncio] Task was destroyed but it is pending!
+task: <Task pending name='Task-503287' coro=<concurrent_iter.<locals>.run() running at /home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/zarr/core/common.py:133> cb=[gather.<locals>._done_callback() at /home/juan/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/asyncio/tasks.py:767]>
+2026-11-30 10:56:21 ERROR [asyncio] Task was destroyed but it is pending!
+task: <Task pending name='Task-503288' coro=<concurrent_iter.<locals>.run() running at /home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/zarr/core/common.py:133> cb=[gather.<locals>._done_callback() at /home/juan/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/asyncio/tasks.py:767]>
+2026-11-30 10:56:21 ERROR [asyncio] Task was destroyed but it is pending!
+task: <Task pending name='Task-503289' coro=<concurrent_iter.<locals>.run() running at /home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/zarr/core/common.py:133> cb=[gather.<locals>._done_callback() at /home/juan/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/asyncio/tasks.py:767]>
+2026-11-30 10:56:21 ERROR [asyncio] Task was destroyed but it is pending!
+task: <Task pending name='Task-503290' coro=<concurrent_iter.<locals>.run() running at /home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/zarr/core/common.py:133> cb=[gather.<locals>._done_callback() at /home/juan/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/asyncio/tasks.py:767]>
+2026-11-30 10:56:21 ERROR [asyncio] Task was destroyed but it is pending!
+task: <Task pending name='Task-503291' coro=<concurrent_iter.<locals>.run() running at /home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/zarr/core/common.py:133> cb=[gather.<locals>._done_callback() at /home/juan/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/asyncio/tasks.py:767]>
+2026-11-30 10:56:21 ERROR [asyncio] Task was destroyed but it is pending!
+task: <Task pending name='Task-503292' coro=<concurrent_iter.<locals>.run() running at /home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/zarr/core/common.py:133> cb=[gather.<locals>._done_callback() at /home/juan/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/asyncio/tasks.py:767]>
+2026-11-30 10:56:21 ERROR [asyncio] Task was destroyed but it is pending!
+task: <Task pending name='Task-503293' coro=<concurrent_iter.<locals>.run() running at /home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/zarr/core/common.py:133> cb=[gather.<locals>._done_callback() at /home/juan/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/asyncio/tasks.py:767]>
+2026-11-30 10:56:21 ERROR [asyncio] Task was destroyed but it is pending!
+task: <Task pending name='Task-503294' coro=<concurrent_iter.<locals>.run() running at /home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/zarr/core/common.py:133> cb=[gather.<locals>._done_callback() at /home/juan/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/asyncio/tasks.py:767]>
+2026-11-30 10:56:21 ERROR [asyncio] Task was destroyed but it is pending!
+task: <Task pending name='Task-503295' coro=<concurrent_iter.<locals>.run() running at /home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/zarr/core/common.py:133> cb=[gather.<locals>._done_callback() at /home/juan/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/asyncio/tasks.py:767]>
+2026-11-30 10:56:21 ERROR [asyncio] Task was destroyed but it is pending!
+task: <Task pending name='Task-503296' coro=<concurrent_iter.<locals>.run() running at /home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/zarr/core/common.py:133> cb=[gather.<locals>._done_callback() at /home/juan/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/asyncio/tasks.py:767]>
+2026-11-30 10:56:21 ERROR [asyncio] Task was destroyed but it is pending!
+task: <Task pending name='Task-503297' coro=<concurrent_iter.<locals>.run() running at /home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/zarr/core/common.py:133> cb=[gather.<locals>._done_callback() at /home/juan/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/asyncio/tasks.py:767]>
+2026-11-30 10:56:21 ERROR [asyncio] Task was destroyed but it is pending!
+task: <Task pending name='Task-503298' coro=<concurrent_iter.<locals>.run() running at /home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/zarr/core/common.py:133> cb=[gather.<locals>._done_callback() at /home/juan/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/asyncio/tasks.py:767]>
+2026-11-30 10:56:21 ERROR [asyncio] Task was destroyed but it is pending!
+task: <Task pending name='Task-503299' coro=<concurrent_iter.<locals>.run() running at /home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/zarr/core/common.py:133> cb=[gather.<locals>._done_callback() at /home/juan/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/asyncio/tasks.py:767]>
+2026-11-30 10:56:21 ERROR [asyncio] Task was destroyed but it is pending!
+task: <Task pending name='Task-503300' coro=<concurrent_iter.<locals>.run() running at /home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/zarr/core/common.py:133> cb=[gather.<locals>._done_callback() at /home/juan/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/asyncio/tasks.py:767]>
+2026-11-30 10:56:21 ERROR [asyncio] Task was destroyed but it is pending!
+task: <Task pending name='Task-503301' coro=<concurrent_iter.<locals>.run() running at /home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/zarr/core/common.py:133> cb=[gather.<locals>._done_callback() at /home/juan/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/asyncio/tasks.py:767]>
+2026-11-30 10:56:21 ERROR [asyncio] Task was destroyed but it is pending!
+task: <Task pending name='Task-503302' coro=<concurrent_iter.<locals>.run() running at /home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/zarr/core/common.py:133> cb=[gather.<locals>._done_callback() at /home/juan/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/asyncio/tasks.py:767]>
+2026-11-30 10:56:21 ERROR [asyncio] Task was destroyed but it is pending!
+task: <Task pending name='Task-503303' coro=<concurrent_iter.<locals>.run() running at /home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/zarr/core/common.py:133> cb=[gather.<locals>._done_callback() at /home/juan/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/asyncio/tasks.py:767]>
+2026-11-30 10:56:21 ERROR [asyncio] Task was destroyed but it is pending!
+task: <Task pending name='Task-503304' coro=<concurrent_iter.<locals>.run() running at /home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/zarr/core/common.py:133> cb=[gather.<locals>._done_callback() at /home/juan/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/asyncio/tasks.py:767]>
+2026-11-30 10:56:21 ERROR [asyncio] Task was destroyed but it is pending!
+task: <Task pending name='Task-503305' coro=<concurrent_iter.<locals>.run() running at /home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/zarr/core/common.py:133> cb=[gather.<locals>._done_callback() at /home/juan/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/asyncio/tasks.py:767]>
+2026-11-30 10:56:21 ERROR [asyncio] Task was destroyed but it is pending!
+task: <Task pending name='Task-503306' coro=<concurrent_iter.<locals>.run() running at /home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/zarr/core/common.py:133> cb=[gather.<locals>._done_callback() at /home/juan/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/asyncio/tasks.py:767]>
+2026-11-30 10:56:21 ERROR [asyncio] Task was destroyed but it is pending!
+task: <Task pending name='Task-503307' coro=<concurrent_iter.<locals>.run() running at /home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/zarr/core/common.py:133> cb=[gather.<locals>._done_callback() at /home/juan/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/asyncio/tasks.py:767]>
+2026-11-30 10:56:21 ERROR [asyncio] Task was destroyed but it is pending!
+task: <Task pending name='Task-503308' coro=<concurrent_iter.<locals>.run() running at /home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/zarr/core/common.py:133> cb=[gather.<locals>._done_callback() at /home/juan/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/asyncio/tasks.py:767]>
+2026-11-30 10:56:21 ERROR [asyncio] Task was destroyed but it is pending!
+task: <Task pending name='Task-503309' coro=<concurrent_iter.<locals>.run() running at /home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/zarr/core/common.py:133> cb=[gather.<locals>._done_callback() at /home/juan/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/asyncio/tasks.py:767]>
+2026-11-30 10:56:21 ERROR [asyncio] Task was destroyed but it is pending!
+task: <Task pending name='Task-503310' coro=<concurrent_iter.<locals>.run() running at /home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/zarr/core/common.py:133> cb=[gather.<locals>._done_callback() at /home/juan/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/asyncio/tasks.py:767]>
+2026-11-30 10:56:21 ERROR [asyncio] Task was destroyed but it is pending!
+task: <Task pending name='Task-503311' coro=<concurrent_iter.<locals>.run() running at /home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/zarr/core/common.py:133> cb=[gather.<locals>._done_callback() at /home/juan/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/asyncio/tasks.py:767]>
+2026-11-30 10:56:21 ERROR [asyncio] Task was destroyed but it is pending!
+task: <Task pending name='Task-503312' coro=<concurrent_iter.<locals>.run() running at /home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/zarr/core/common.py:133> cb=[gather.<locals>._done_callback() at /home/juan/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/asyncio/tasks.py:767]>
+2026-11-30 10:56:21 ERROR [asyncio] Task was destroyed but it is pending!
+task: <Task pending name='Task-503313' coro=<concurrent_iter.<locals>.run() running at /home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/zarr/core/common.py:133> cb=[gather.<locals>._done_callback() at /home/juan/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/asyncio/tasks.py:767]>
+2026-11-30 10:56:21 ERROR [asyncio] Task was destroyed but it is pending!
+task: <Task pending name='Task-503314' coro=<concurrent_iter.<locals>.run() running at /home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/zarr/core/common.py:133> cb=[gather.<locals>._done_callback() at /home/juan/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/asyncio/tasks.py:767]>
+2026-11-30 10:56:21 ERROR [asyncio] Task was destroyed but it is pending!
+task: <Task pending name='Task-503315' coro=<concurrent_iter.<locals>.run() running at /home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/zarr/core/common.py:133> cb=[gather.<locals>._done_callback() at /home/juan/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/asyncio/tasks.py:767]>
+2026-11-30 10:56:21 ERROR [asyncio] Task was destroyed but it is pending!
+task: <Task pending name='Task-503316' coro=<concurrent_iter.<locals>.run() running at /home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/zarr/core/common.py:133> cb=[gather.<locals>._done_callback() at /home/juan/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/asyncio/tasks.py:767]>
+2026-11-30 10:56:21 ERROR [asyncio] Task was destroyed but it is pending!
+task: <Task pending name='Task-503317' coro=<concurrent_iter.<locals>.run() running at /home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/zarr/core/common.py:133> cb=[gather.<locals>._done_callback() at /home/juan/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/asyncio/tasks.py:767]>
+2026-11-30 10:56:21 ERROR [asyncio] Task was destroyed but it is pending!
+task: <Task pending name='Task-503318' coro=<concurrent_iter.<locals>.run() running at /home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/zarr/core/common.py:133> cb=[gather.<locals>._done_callback() at /home/juan/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/asyncio/tasks.py:767]>
+2026-11-30 10:56:21 ERROR [asyncio] Task was destroyed but it is pending!
+task: <Task pending name='Task-503319' coro=<concurrent_iter.<locals>.run() running at /home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/zarr/core/common.py:133> cb=[gather.<locals>._done_callback() at /home/juan/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/asyncio/tasks.py:767]>
+2026-11-30 10:56:21 ERROR [asyncio] Task was destroyed but it is pending!
+task: <Task pending name='Task-503320' coro=<concurrent_iter.<locals>.run() running at /home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/zarr/core/common.py:133> cb=[gather.<locals>._done_callback() at /home/juan/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/asyncio/tasks.py:767]>
+2026-11-30 10:56:21 ERROR [asyncio] Task was destroyed but it is pending!
+task: <Task pending name='Task-503321' coro=<concurrent_iter.<locals>.run() running at /home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/zarr/core/common.py:133> cb=[gather.<locals>._done_callback() at /home/juan/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/asyncio/tasks.py:767]>
+2026-11-30 10:56:21 ERROR [asyncio] Task was destroyed but it is pending!
+task: <Task pending name='Task-503322' coro=<concurrent_iter.<locals>.run() running at /home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/zarr/core/common.py:133> cb=[gather.<locals>._done_callback() at /home/juan/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/asyncio/tasks.py:767]>
+2026-11-30 10:56:21 ERROR [asyncio] Task was destroyed but it is pending!
+task: <Task pending name='Task-503323' coro=<concurrent_iter.<locals>.run() running at /home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/zarr/core/common.py:133> cb=[gather.<locals>._done_callback() at /home/juan/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/asyncio/tasks.py:767]>
+2026-11-30 10:56:21 ERROR [asyncio] Task was destroyed but it is pending!
+task: <Task pending name='Task-503324' coro=<concurrent_iter.<locals>.run() running at /home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/zarr/core/common.py:133> cb=[gather.<locals>._done_callback() at /home/juan/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/asyncio/tasks.py:767]>
+2026-11-30 10:56:21 ERROR [asyncio] Task was destroyed but it is pending!
+task: <Task pending name='Task-503325' coro=<concurrent_iter.<locals>.run() running at /home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/zarr/core/common.py:133> cb=[gather.<locals>._done_callback() at /home/juan/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/asyncio/tasks.py:767]>
+2026-11-30 10:56:21 ERROR [asyncio] Task was destroyed but it is pending!
+task: <Task pending name='Task-503326' coro=<concurrent_iter.<locals>.run() running at /home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/zarr/core/common.py:133> cb=[gather.<locals>._done_callback() at /home/juan/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/asyncio/tasks.py:767]>
+2026-11-30 10:56:21 ERROR [asyncio] Task was destroyed but it is pending!
+task: <Task pending name='Task-503327' coro=<concurrent_iter.<locals>.run() running at /home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/zarr/core/common.py:133> cb=[gather.<locals>._done_callback() at /home/juan/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/asyncio/tasks.py:767]>
+2026-11-30 10:56:21 ERROR [asyncio] Task was destroyed but it is pending!
+task: <Task pending name='Task-503328' coro=<concurrent_iter.<locals>.run() running at /home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/zarr/core/common.py:133> cb=[gather.<locals>._done_callback() at /home/juan/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/asyncio/tasks.py:767]>
+2026-11-30 10:56:21 ERROR [asyncio] Task was destroyed but it is pending!
+task: <Task pending name='Task-503329' coro=<concurrent_iter.<locals>.run() running at /home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/zarr/core/common.py:133> cb=[gather.<locals>._done_callback() at /home/juan/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/asyncio/tasks.py:767]>
+2026-11-30 10:56:21 ERROR [asyncio] Task was destroyed but it is pending!
+task: <Task pending name='Task-503330' coro=<concurrent_iter.<locals>.run() running at /home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/zarr/core/common.py:133> cb=[gather.<locals>._done_callback() at /home/juan/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/asyncio/tasks.py:767]>
+2026-11-30 10:56:21 ERROR [asyncio] Task was destroyed but it is pending!
+task: <Task pending name='Task-503331' coro=<concurrent_iter.<locals>.run() running at /home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/zarr/core/common.py:133> cb=[gather.<locals>._done_callback() at /home/juan/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/asyncio/tasks.py:767]>
+2026-11-30 10:56:21 ERROR [asyncio] Task was destroyed but it is pending!
+task: <Task pending name='Task-503332' coro=<concurrent_iter.<locals>.run() running at /home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/zarr/core/common.py:133> cb=[gather.<locals>._done_callback() at /home/juan/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/asyncio/tasks.py:767]>
+2026-11-30 10:56:21 ERROR [asyncio] Task was destroyed but it is pending!
+task: <Task pending name='Task-503333' coro=<concurrent_iter.<locals>.run() running at /home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/zarr/core/common.py:133> cb=[gather.<locals>._done_callback() at /home/juan/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/asyncio/tasks.py:767]>
+2026-11-30 10:56:21 ERROR [asyncio] Task was destroyed but it is pending!
+task: <Task pending name='Task-503334' coro=<concurrent_iter.<locals>.run() running at /home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/zarr/core/common.py:133> cb=[gather.<locals>._done_callback() at /home/juan/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/asyncio/tasks.py:767]>
+2026-11-30 10:56:21 ERROR [asyncio] Task was destroyed but it is pending!
+task: <Task pending name='Task-503335' coro=<concurrent_iter.<locals>.run() running at /home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/zarr/core/common.py:133> cb=[gather.<locals>._done_callback() at /home/juan/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/asyncio/tasks.py:767]>
+2026-11-30 10:56:21 ERROR [asyncio] Task was destroyed but it is pending!
+task: <Task pending name='Task-503336' coro=<concurrent_iter.<locals>.run() running at /home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/zarr/core/common.py:133> cb=[gather.<locals>._done_callback() at /home/juan/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/asyncio/tasks.py:767]>
+2026-11-30 10:56:21 ERROR [asyncio] Task was destroyed but it is pending!
+task: <Task pending name='Task-503337' coro=<concurrent_iter.<locals>.run() running at /home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/zarr/core/common.py:133> cb=[gather.<locals>._done_callback() at /home/juan/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/asyncio/tasks.py:767]>
+2026-11-30 10:56:21 ERROR [asyncio] Task was destroyed but it is pending!
+task: <Task pending name='Task-503338' coro=<concurrent_iter.<locals>.run() running at /home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/zarr/core/common.py:133> cb=[gather.<locals>._done_callback() at /home/juan/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/asyncio/tasks.py:767]>
+2026-11-30 10:56:21 ERROR [asyncio] Task was destroyed but it is pending!
+task: <Task pending name='Task-503339' coro=<concurrent_iter.<locals>.run() running at /home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/zarr/core/common.py:133> cb=[gather.<locals>._done_callback() at /home/juan/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/asyncio/tasks.py:767]>
+2026-11-30 10:56:21 ERROR [asyncio] Task was destroyed but it is pending!
+task: <Task pending name='Task-503340' coro=<concurrent_iter.<locals>.run() running at /home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/zarr/core/common.py:133> cb=[gather.<locals>._done_callback() at /home/juan/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/asyncio/tasks.py:767]>
+2026-11-30 10:56:21 ERROR [asyncio] Task was destroyed but it is pending!
+task: <Task pending name='Task-503341' coro=<concurrent_iter.<locals>.run() running at /home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/zarr/core/common.py:133> cb=[gather.<locals>._done_callback() at /home/juan/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/asyncio/tasks.py:767]>
+2026-11-30 10:56:21 ERROR [asyncio] Task was destroyed but it is pending!
+task: <Task pending name='Task-503342' coro=<concurrent_iter.<locals>.run() running at /home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/zarr/core/common.py:133> cb=[gather.<locals>._done_callback() at /home/juan/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/asyncio/tasks.py:767]>
+2026-11-30 10:56:21 ERROR [asyncio] Task was destroyed but it is pending!
+task: <Task pending name='Task-503343' coro=<concurrent_iter.<locals>.run() running at /home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/zarr/core/common.py:133> cb=[gather.<locals>._done_callback() at /home/juan/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/asyncio/tasks.py:767]>
+2026-11-30 10:56:21 ERROR [asyncio] Task was destroyed but it is pending!
+task: <Task pending name='Task-503344' coro=<concurrent_iter.<locals>.run() running at /home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/zarr/core/common.py:133> cb=[gather.<locals>._done_callback() at /home/juan/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/asyncio/tasks.py:767]>
+2026-11-30 10:56:21 ERROR [asyncio] Task was destroyed but it is pending!
+task: <Task pending name='Task-503345' coro=<concurrent_iter.<locals>.run() running at /home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/zarr/core/common.py:133> cb=[gather.<locals>._done_callback() at /home/juan/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/asyncio/tasks.py:767]>
+2026-11-30 10:56:21 ERROR [asyncio] Task was destroyed but it is pending!
+task: <Task pending name='Task-503346' coro=<concurrent_iter.<locals>.run() running at /home/juan/Desktop/GeoAICubes/.venv/lib/python3.12/site-packages/zarr/core/common.py:133> cb=[gather.<locals>._done_callback() at /home/juan/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/asyncio/tasks.py:767]>
+2026-11-30 11:16:23 INFO [build_data_updates] Source: /home/juan/Desktop/GeoAICubes/data/GEODATACUBE_ZARR_openEO
+2026-11-30 11:16:23 INFO [build_data_updates] Output: /home/juan/Desktop/GeoAICubes/data/updated
+2026-11-30 11:16:23 INFO [build_data_updates] Starting orto — Orto — merge 2024+2025 + band labels (~70 GiB)
+2026-11-30 11:20:00 WARNING [geoaicubes.io.zarr_derive] Damaged shard in Geodatacube_orto2025.zarr (time=1, region=((0, 4), (36864, 40960), (12288, 16384))): Stored and computed checksum do not match. Stored: b'\x14\xe7<l'. Computed: b'\x07t\r\t'.
+2026-11-30 11:22:20 WARNING [geoaicubes.io.zarr_derive] Geodatacube_orto_2024_2025.zarr → 1 damaged shard(s) filled with 0 during merge
+2026-11-30 11:22:20 INFO [build_data_updates] Finished orto in 357.3 s → /home/juan/Desktop/GeoAICubes/data/updated/Geodatacube_orto_2024_2025.zarr
+2026-11-30 11:22:20 INFO [build_data_updates] All selected builds OK (1)

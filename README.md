@@ -49,14 +49,14 @@ Compose: `deploy/docker-compose.yml` with env template `config/.env.example`.
 
 ### Storage (Step 1)
 
-Runtime settings: `src/geoaicubes/config.py` (`StorageSettings`, env prefix `GEOAICUBES_STORAGE__`). Copy `config/.env.example` to a local `.env` (never commit secrets).
+Runtime settings: `src/geoaicubes/config.py` — **no implicit Zarr paths**. Copy `config/.env.example` to `.env` (or export the same vars) before CLI, API, Compose, or `make test`. Set `GEOAICUBES_LOCAL__ROOT` and `GEOAICUBES_S3__PREFIX` at minimum. Notebooks/scripts may pass an explicit path via `get_local_data_settings(path)` or `StoreAccess.filesystem(path)` without touching env.
 
-| Mode | `GEOAICUBES_STORAGE__DISCOVERY_MODE` | Zarr root |
-|------|--------------------------------------|-----------|
-| Native dev | `filesystem` (default) | `data/GEODATACUBE_ZARR_openEO/` under repo |
-| S3 / MinIO | `s3` | `s3://{bucket}/{prefix}/{store}.zarr/` |
+| Mode | `GEOAICUBES_DISCOVERY_MODE` | Zarr root |
+|------|-----------------------------|-----------|
+| Native dev | `filesystem` (default) | `GEOAICUBES_LOCAL__ROOT` (required) |
+| S3 / MinIO | `s3` | `s3://{bucket}/{prefix}/{store}.zarr/` (`GEOAICUBES_S3__*`; prefix required) |
 
-MinIO in Compose bind-mounts host `data/` in-place (no byte-copy init). API container uses `LOCAL_ROOT=/data/GEODATACUBE_ZARR_openEO` when configured for filesystem discovery.
+MinIO in Compose bind-mounts host `data/` in-place. The API container uses `GEOAICUBES_COMPOSE_LOCAL__ROOT` from the env file (e.g. `/data/updated`).
 
 ### Logging
 

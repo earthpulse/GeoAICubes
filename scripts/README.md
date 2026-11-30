@@ -1,0 +1,1 @@
+uv run python scripts/build_data_updates.py --log-file logs/build_data_updates.log

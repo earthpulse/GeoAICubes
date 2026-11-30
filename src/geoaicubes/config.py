@@ -3,14 +3,19 @@
 from __future__ import annotations
 
 import os
+from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
-from pydantic import Field, field_validator
+from pydantic import BaseModel, Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 DiscoveryMode = Literal["filesystem", "s3"]
+
+
+class StorageConfigError(RuntimeError):
+    """Missing storage environment — see ``config/.env.example``."""
 
 
 def project_root() -> Path:
@@ -22,11 +27,97 @@ def project_root() -> Path:
     return Path.cwd()
 
 
-class StorageSettings(BaseSettings):
+def _coerce_path(v: object) -> Path:
+    if isinstance(v, Path):
+        return v
+    return Path(str(v))
+
+
+def _resolve_under_project(root: Path) -> Path:
+    if not root.is_absolute():
+        root = project_root() / root
+    return root.resolve()
+
+
+_LOCAL_ROOT_ENV_KEYS = ("GEOAICUBES_LOCAL__ROOT", "GEOAICUBES_STORAGE__LOCAL_ROOT")
+_S3_PREFIX_ENV_KEYS = ("GEOAICUBES_S3__PREFIX", "GEOAICUBES_STORAGE__PREFIX")
+
+
+def lookup_env(key: str) -> str | None:
+    """Environment variable, else repo ``.env`` (no defaults)."""
+    raw = os.environ.get(key) or _dotenv_lookup(key)
+    return str(raw).strip() if raw else None
+
+
+def _dotenv_lookup(*keys: str) -> str | None:
+    env_path = project_root() / ".env"
+    if not env_path.is_file():
+        return None
+    try:
+        from dotenv import dotenv_values
+    except ImportError:
+        return None
+    vals = dotenv_values(env_path)
+    for key in keys:
+        raw = vals.get(key)
+        if raw:
+            return str(raw)
+    return None
+
+
+def _require_non_empty_env(*keys: str, purpose: str) -> str:
+    for key in keys:
+        raw = os.environ.get(key) or _dotenv_lookup(key)
+        if raw and str(raw).strip():
+            return str(raw).strip()
+    listed = ", ".join(keys)
+    msg = (
+        f"Storage not configured: set {listed} in the environment or repo `.env` "
+        f"({purpose}). See config/.env.example."
+    )
+    raise StorageConfigError(msg)
+
+
+def _resolve_local_root_from_env() -> Path:
+    raw = _require_non_empty_env(
+        *_LOCAL_ROOT_ENV_KEYS,
+        purpose="on-disk Zarr root (filesystem discovery)",
+    )
+    return _coerce_path(raw)
+
+
+class LocalDataSettings(BaseModel):
+    """On-disk Zarr tree — always constructed with an explicit ``root`` path."""
+
+    root: Path
+
+    @field_validator("root", mode="before")
+    @classmethod
+    def _coerce_root(cls, v: object) -> Path:
+        return _coerce_path(v)
+
+    @classmethod
+    def at(cls, root: Path | str) -> LocalDataSettings:
+        """Explicit Zarr parent directory (notebooks, scripts)."""
+        return cls(root=root)
+
+    def local_zarr_root(self) -> Path:
+        """Absolute host path to the Zarr tree."""
+        return _resolve_under_project(self.root)
+
+    def store_host_path(self, store_id: str) -> str:
+        """Repo-relative path for inventory ``path`` in filesystem mode."""
+        return f"{self.root.as_posix().rstrip('/')}/{store_id}/"
+
+    def store_path(self, store_id: str) -> Path:
+        return self.local_zarr_root() / store_id
+
+
+class S3Settings(BaseSettings):
     """MinIO / S3 layout shared by inventory, TiTiler, and GDAL readers."""
 
     model_config = SettingsConfigDict(
-        env_prefix="GEOAICUBES_STORAGE__",
+        env_prefix="GEOAICUBES_S3__",
         env_file=".env",
         env_file_encoding="utf-8",
         extra="ignore",
@@ -34,20 +125,11 @@ class StorageSettings(BaseSettings):
 
     endpoint_url: str = Field(default="http://localhost:9000")
     bucket: str = Field(default="data")
-    prefix: str = Field(default="GEODATACUBE_ZARR_openEO")
+    prefix: str = Field(default="")
     access_key_id: str = Field(default="")
     secret_access_key: str = Field(default="")
     region: str = Field(default="us-east-1")
     use_ssl: bool = Field(default=False)
-    discovery_mode: DiscoveryMode = Field(default="filesystem")
-    local_root: Path = Field(default=Path("data/GEODATACUBE_ZARR_openEO"))
-
-    @field_validator("local_root", mode="before")
-    @classmethod
-    def _coerce_local_root(cls, v: object) -> Path:
-        if isinstance(v, Path):
-            return v
-        return Path(str(v))
 
     @field_validator("access_key_id", mode="before")
     @classmethod
@@ -68,28 +150,117 @@ class StorageSettings(BaseSettings):
     def _strip_prefix(cls, v: str) -> str:
         return v.strip("/")
 
-    def local_zarr_root(self) -> Path:
-        """Absolute host path to the Zarr tree (native dev)."""
-        root = self.local_root
-        if not root.is_absolute():
-            root = project_root() / root
-        return root.resolve()
-
     def store_s3_uri(self, store_id: str) -> str:
         """Canonical s3:// URI (Compose + TiTiler query ?url=)."""
         return f"s3://{self.bucket}/{self.prefix}/{store_id}/"
 
-    def store_host_path(self, store_id: str) -> str:
-        """Repo-relative path for inventory `path` in native dev."""
-        return f"{self.local_root.as_posix().rstrip('/')}/{store_id}/"
+    def listing_prefix(self) -> str:
+        """``bucket/prefix/`` path for s3fs discovery."""
+        return f"{self.bucket}/{self.prefix}/"
+
+
+@dataclass(frozen=True, slots=True)
+class StoreAccess:
+    """How the library lists and opens Zarr stores (local disk vs object store)."""
+
+    mode: DiscoveryMode
+    local: LocalDataSettings | None
+    s3: S3Settings
+
+    @classmethod
+    def filesystem(cls, local_root: Path | str, s3: S3Settings | None = None) -> StoreAccess:
+        return cls(
+            mode="filesystem",
+            local=LocalDataSettings.at(local_root),
+            s3=s3 or get_s3_settings(),
+        )
+
+    @classmethod
+    def object_store(cls, s3: S3Settings | None = None) -> StoreAccess:
+        return cls(mode="s3", local=None, s3=s3 or get_s3_settings())
+
+    def store_s3_uri(self, store_id: str) -> str:
+        return self.s3.store_s3_uri(store_id)
 
     def store_open_target(self, store_id: str) -> str | Path:
-        """Path or URI used by xarray.open_zarr for the active discovery mode."""
-        if self.discovery_mode == "s3":
-            return self.store_s3_uri(store_id)
-        return self.local_zarr_root() / store_id
+        if self.mode == "s3":
+            return self.s3.store_s3_uri(store_id)
+        assert self.local is not None
+        return self.local.store_path(store_id)
+
+
+def get_local_data_settings(root: Path | str) -> LocalDataSettings:
+    """On-disk Zarr root — ``root`` is required (use ``load_local_data_from_env()`` for API/Compose)."""
+    return LocalDataSettings.at(root)
 
 
 @lru_cache(maxsize=1)
-def get_storage_settings() -> StorageSettings:
-    return StorageSettings()
+def load_local_data_from_env() -> LocalDataSettings:
+    """API / Compose: ``GEOAICUBES_LOCAL__ROOT`` (legacy ``GEOAICUBES_STORAGE__LOCAL_ROOT`` accepted)."""
+    return LocalDataSettings.at(_resolve_local_root_from_env())
+
+
+_LEGACY_S3_KEYS: tuple[tuple[str, str], ...] = (
+    ("endpoint_url", "GEOAICUBES_STORAGE__ENDPOINT_URL"),
+    ("bucket", "GEOAICUBES_STORAGE__BUCKET"),
+    ("prefix", "GEOAICUBES_STORAGE__PREFIX"),
+    ("access_key_id", "GEOAICUBES_STORAGE__ACCESS_KEY_ID"),
+    ("secret_access_key", "GEOAICUBES_STORAGE__SECRET_ACCESS_KEY"),
+    ("region", "GEOAICUBES_STORAGE__REGION"),
+    ("use_ssl", "GEOAICUBES_STORAGE__USE_SSL"),
+)
+
+
+@lru_cache(maxsize=1)
+def get_s3_settings() -> S3Settings:
+    cfg = S3Settings()
+    updates: dict[str, object] = {}
+    for field, env_key in _LEGACY_S3_KEYS:
+        if os.environ.get(f"GEOAICUBES_S3__{field.upper()}", ""):
+            continue
+        legacy = os.environ.get(env_key) or _dotenv_lookup(env_key)
+        if legacy is not None and legacy != "":
+            if field == "use_ssl":
+                updates[field] = legacy.strip().lower() in ("1", "true", "yes")
+            else:
+                updates[field] = legacy
+    if updates:
+        cfg = cfg.model_copy(update=updates)
+    if not cfg.prefix.strip():
+        raw = _require_non_empty_env(
+            *_S3_PREFIX_ENV_KEYS,
+            purpose="S3 object key prefix for Zarr URIs and discovery",
+        )
+        cfg = cfg.model_copy(update={"prefix": raw.strip("/")})
+    return cfg
+
+
+def _env_first(*keys: str, default: str = "") -> str:
+    for key in keys:
+        val = os.environ.get(key) or _dotenv_lookup(key)
+        if val is not None and val != "":
+            return val
+    return default
+
+
+def _discovery_mode_from_env() -> DiscoveryMode:
+    raw = _env_first(
+        "GEOAICUBES_DISCOVERY_MODE",
+        "GEOAICUBES_STORAGE__DISCOVERY_MODE",
+        default="filesystem",
+    ).strip().lower()
+    if raw not in ("filesystem", "s3"):
+        msg = f"Invalid GEOAICUBES_DISCOVERY_MODE: {raw!r}"
+        raise ValueError(msg)
+    return raw  # type: ignore[return-value]
+
+
+@lru_cache(maxsize=1)
+def get_store_access_from_env() -> StoreAccess:
+    """Process defaults from ``.env`` / Compose (API and tests)."""
+    mode = _discovery_mode_from_env()
+    s3 = get_s3_settings()
+    if mode == "s3":
+        return StoreAccess.object_store(s3)
+    local = load_local_data_from_env()
+    return StoreAccess(mode="filesystem", local=local, s3=s3)

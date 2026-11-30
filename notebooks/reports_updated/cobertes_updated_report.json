@@ -1,0 +1,219 @@
+{
+  "store": "/home/juan/Desktop/GeoAICubes/data/updated/GeoDataCube_cobertes-sol-v1r0-2023.zarr",
+  "label": "cobertes_updated",
+  "on_disk": {
+    "encoded_bytes": 19389178,
+    "encoded_mib": 18.49,
+    "file_count": 47
+  },
+  "zarr_root": {
+    "zarr_format": 3,
+    "consolidated": "inline",
+    "root_attrs_keys": [
+      "Conventions",
+      "bounds",
+      "count",
+      "crs",
+      "dtype",
+      "geoaicubes_derived",
+      "height",
+      "transform",
+      "width"
+    ]
+  },
+  "arrays_physical": {
+    "data": {
+      "shape": [
+        19600,
+        32000
+      ],
+      "dtype": "uint8",
+      "dims": [
+        "y",
+        "x"
+      ],
+      "chunk_shape": [
+        4096,
+        4096
+      ],
+      "fill_value": 0,
+      "codec_names": [
+        "sharding_indexed"
+      ],
+      "shard_inner_chunk_shape": [
+        512,
+        512
+      ],
+      "compression_detail": [
+        "bytes",
+        "blosc({'typesize': 1, 'cname': 'zstd', 'clevel': 7, 'shuffle': 'bitshuffle', 'blocksize': 0})"
+      ],
+      "chunk_counts_per_dim": [
+        5,
+        8
+      ],
+      "num_chunks": 40,
+      "logical_bytes_per_array_chunk": 16777216,
+      "logical_bytes_per_inner_chunk": 262144
+    },
+    "spatial_ref": {
+      "shape": [],
+      "dtype": "int64",
+      "dims": null,
+      "chunk_shape": [],
+      "fill_value": 0,
+      "codec_names": [
+        "bytes",
+        "zstd"
+      ],
+      "shard_inner_chunk_shape": null,
+      "compression_detail": [
+        "zstd"
+      ]
+    },
+    "x": {
+      "shape": [
+        32000
+      ],
+      "dtype": "float64",
+      "dims": [
+        "x"
+      ],
+      "chunk_shape": [
+        32000
+      ],
+      "fill_value": 0.0,
+      "codec_names": [
+        "bytes",
+        "zstd"
+      ],
+      "shard_inner_chunk_shape": null,
+      "compression_detail": [
+        "zstd"
+      ],
+      "chunk_counts_per_dim": [
+        1
+      ],
+      "num_chunks": 1,
+      "logical_bytes_per_array_chunk": 256000
+    },
+    "y": {
+      "shape": [
+        19600
+      ],
+      "dtype": "float64",
+      "dims": [
+        "y"
+      ],
+      "chunk_shape": [
+        19600
+      ],
+      "fill_value": 0.0,
+      "codec_names": [
+        "bytes",
+        "zstd"
+      ],
+      "shard_inner_chunk_shape": null,
+      "compression_detail": [
+        "zstd"
+      ],
+      "chunk_counts_per_dim": [
+        1
+      ],
+      "num_chunks": 1,
+      "logical_bytes_per_array_chunk": 156800
+    }
+  },
+  "open_ms": 8.2,
+  "logical": {
+    "crs": "EPSG:25831",
+    "extent_xy": [
+      427000.5,
+      4611300.5,
+      458999.5,
+      4630899.5
+    ],
+    "pixel_size_m": {
+      "x": 1.0,
+      "y": 1.0
+    },
+    "dims": {
+      "y": 19600,
+      "x": 32000
+    },
+    "coords": {
+      "spatial_ref": "int64",
+      "x": "float64",
+      "y": "float64"
+    },
+    "dataset_attrs": {
+      "bounds": [
+        427000.0,
+        4611300.0,
+        459000.0,
+        4630900.0
+      ],
+      "transform": [
+        1.0,
+        0.0,
+        427000.0,
+        0.0,
+        -1.0,
+        4630900.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "width": 32000,
+      "height": 19600,
+      "count": 1,
+      "dtype": "uint8"
+    },
+    "primary_variable": "data",
+    "time": null,
+    "perf_windows": {
+      "256_px_side_m": 256.0,
+      "640_m_square_px": 640
+    }
+  },
+  "variables": [
+    {
+      "name": "data",
+      "dims": [
+        "y",
+        "x"
+      ],
+      "dtype": "uint8",
+      "shape": [
+        19600,
+        32000
+      ],
+      "logical_mib": 598.14,
+      "xarray_encoding_chunks": {
+        "y": 512,
+        "x": 512
+      },
+      "attrs_nodata": null,
+      "scale_factor": null,
+      "add_offset": null,
+      "attrs_sample_keys": [
+        "flag_meanings",
+        "flag_values",
+        "geoaicubes_class_table",
+        "geoaicubes_colormap",
+        "geoaicubes_legend",
+        "grid_mapping",
+        "long_name"
+      ]
+    }
+  ],
+  "first_scalar_read_ms": 6.31,
+  "first_window_read": {
+    "selection": {
+      "y": "slice(0, 256, None)",
+      "x": "slice(0, 256, None)"
+    },
+    "logical_bytes": 65536,
+    "ms": 5.67
+  }
+}

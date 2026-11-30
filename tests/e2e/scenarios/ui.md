@@ -22,7 +22,7 @@ Contract: API inventory shapes (`src/geoaicubes/api/schemas/inventory.py`) and v
 
 ## Operator prerequisite
 
-**`make up`** with API healthy on `:8000` and Zarr tree under `data/GEODATACUBE_ZARR_openEO/` (see `README.md` and `config/.env.example`).
+**`make up`** with API healthy on `:8000` and Zarr tree at `GEOAICUBES_LOCAL__ROOT` / `GEOAICUBES_COMPOSE_LOCAL__ROOT` (see `README.md` and `config/.env.example`).
 
 ## Constants
 

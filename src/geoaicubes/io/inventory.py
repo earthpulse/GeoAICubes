@@ -19,7 +19,7 @@ from geoaicubes.api.schemas.inventory import (
     ZarrInventoryList,
     ZarrStoreInventory,
 )
-from geoaicubes.config import StorageSettings, get_storage_settings
+from geoaicubes.config import StoreAccess, get_store_access_from_env
 from geoaicubes.io.render import (
     encode_query_pairs,
     infer_store_render_capabilities,
@@ -43,22 +43,23 @@ TILE_URL_PREFIX = "/tiles/zarr"
 
 
 def list_zarr_inventory(
-    settings: StorageSettings | None = None,
+    access: StoreAccess | None = None,
 ) -> ZarrInventoryList:
-    cfg = settings or get_storage_settings()
+    cfg = access or get_store_access_from_env()
     store_ids = discover_store_ids(cfg)
     stores = [introspect_store(store_id, cfg) for store_id in store_ids]
     return ZarrInventoryList(stores=stores, count=len(stores))
 
 
-def discover_store_ids(settings: StorageSettings) -> list[str]:
-    if settings.discovery_mode == "s3":
-        return _discover_s3(settings)
-    return _discover_filesystem(settings)
+def discover_store_ids(access: StoreAccess) -> list[str]:
+    if access.mode == "s3":
+        return _discover_s3(access)
+    return _discover_filesystem(access)
 
 
-def _discover_filesystem(settings: StorageSettings) -> list[str]:
-    root = settings.local_zarr_root()
+def _discover_filesystem(access: StoreAccess) -> list[str]:
+    assert access.local is not None
+    root = access.local.local_zarr_root()
     if not root.is_dir():
         logger.warning("Zarr root missing: %s", root)
         return []
@@ -68,9 +69,9 @@ def _discover_filesystem(settings: StorageSettings) -> list[str]:
     return ids
 
 
-def _discover_s3(settings: StorageSettings) -> list[str]:
-    fs = get_s3_filesystem(settings)
-    base = f"{settings.bucket}/{settings.prefix}/"
+def _discover_s3(access: StoreAccess) -> list[str]:
+    fs = get_s3_filesystem(access.s3)
+    base = access.s3.listing_prefix()
     try:
         names = fs.ls(base, detail=False)
     except FileNotFoundError:
@@ -84,17 +85,17 @@ def _discover_s3(settings: StorageSettings) -> list[str]:
     return sorted(ids)
 
 
-def introspect_store(store_id: str, settings: StorageSettings) -> ZarrStoreInventory:
-    uri = settings.store_s3_uri(store_id)
+def introspect_store(store_id: str, access: StoreAccess) -> ZarrStoreInventory:
+    uri = access.store_s3_uri(store_id)
     path = (
-        settings.store_s3_uri(store_id)
-        if settings.discovery_mode == "s3"
-        else settings.store_host_path(store_id)
+        uri
+        if access.mode == "s3"
+        else access.local.store_host_path(store_id)  # type: ignore[union-attr]
     )
     try:
-        ds = _open_dataset(settings, store_id)
+        ds = _open_dataset(access, store_id)
         try:
-            return _build_ok_inventory(store_id, uri, path, ds, settings)
+            return _build_ok_inventory(store_id, uri, path, ds, access)
         finally:
             with contextlib.suppress(Exception):
                 ds.close()
@@ -103,19 +104,19 @@ def introspect_store(store_id: str, settings: StorageSettings) -> ZarrStoreInven
         return _error_inventory(store_id, uri, path, str(exc))
 
 
-def _open_dataset(settings: StorageSettings, store_id: str) -> xr.Dataset:
-    target = settings.store_open_target(store_id)
-    if settings.discovery_mode == "s3":
+def _open_dataset(access: StoreAccess, store_id: str) -> xr.Dataset:
+    target = access.store_open_target(store_id)
+    if access.mode == "s3":
         assert isinstance(target, str)
-        mapper = zarr_mapper_for_uri(target, settings)
+        mapper = zarr_mapper_for_uri(target, access.s3)
         return xr.open_zarr(mapper, consolidated=True)
     path = Path(target)
     return xr.open_zarr(path, consolidated=True)
 
 
-def open_dataset_for_tests(settings: StorageSettings, store_id: str) -> xr.Dataset:
+def open_dataset_for_tests(access: StoreAccess, store_id: str) -> xr.Dataset:
     """Open a demo Zarr store on disk or S3 (tests and notebooks)."""
-    return _open_dataset(settings, store_id)
+    return _open_dataset(access, store_id)
 
 
 def _build_ok_inventory(
@@ -123,7 +124,7 @@ def _build_ok_inventory(
     uri: str,
     path: str,
     ds: xr.Dataset,
-    settings: StorageSettings,
+    access: StoreAccess,
 ) -> ZarrStoreInventory:
     dims = _dataset_dims(ds)
     variables = _inventory_variables(ds)
@@ -134,7 +135,7 @@ def _build_ok_inventory(
     chunks = {v.name: _var_chunks(ds, v.name) for v in variables}
     render_capabilities = infer_store_render_capabilities(ds, time_info)
     tile_url_template = _tile_templates(
-        store_id, ds, uri, path, time_info, settings, crs, render_capabilities
+        store_id, ds, uri, path, time_info, access, crs, render_capabilities
     )
     return ZarrStoreInventory(
         id=store_id,
@@ -351,11 +352,11 @@ def _tile_dataset_url(
     store_id: str,
     uri: str,
     path: str,
-    settings: StorageSettings,
+    access: StoreAccess,
 ) -> str:
     """Location passed as TiTiler ``?url=`` (filesystem path or s3 URI)."""
-    if settings.discovery_mode == "filesystem":
-        target = settings.store_open_target(store_id)
+    if access.mode == "filesystem":
+        target = access.store_open_target(store_id)
         assert not isinstance(target, str)
         return target.resolve().as_posix()
     return uri
@@ -367,11 +368,11 @@ def _tile_templates(
     uri: str,
     path: str,
     time_info: InventoryTime | None,
-    settings: StorageSettings,
+    access: StoreAccess,
     crs: str | None,
     render_capabilities: dict,
 ) -> dict[str, str]:
-    dataset_url = quote(_tile_dataset_url(store_id, uri, path, settings), safe="")
+    dataset_url = quote(_tile_dataset_url(store_id, uri, path, access), safe="")
     crs_sel = f"&coord_crs={quote(crs, safe='')}" if crs else ""
 
     templates: dict[str, str] = {}
@@ -395,10 +396,10 @@ def _tile_templates(
 
 def get_store_inventory(
     store_id: str,
-    settings: StorageSettings | None = None,
+    access: StoreAccess | None = None,
 ) -> ZarrStoreInventory | None:
     """Return one store if it exists in the current discovery set."""
-    cfg = settings or get_storage_settings()
+    cfg = access or get_store_access_from_env()
     if store_id not in discover_store_ids(cfg):
         return None
     return introspect_store(store_id, cfg)

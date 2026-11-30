@@ -1,0 +1,7 @@
+2026-11-30 11:09:30 INFO [build_data_updates] Source: /home/juan/Desktop/GeoAICubes/data/GEODATACUBE_ZARR_openEO
+2026-11-30 11:09:30 INFO [build_data_updates] Output: /home/juan/Desktop/GeoAICubes/data/updated
+2026-11-30 11:09:30 INFO [build_data_updates] Starting orto — Orto — merge 2024+2025 + band labels (~70 GiB)
+2026-11-30 11:13:20 WARNING [geoaicubes.io.zarr_derive] Damaged shard in Geodatacube_orto2025.zarr (time=1, region=((0, 4), (36864, 40960), (12288, 16384))): Stored and computed checksum do not match. Stored: b'\x14\xe7<l'. Computed: b'\x07t\r\t'.
+2026-11-30 11:15:32 WARNING [geoaicubes.io.zarr_derive] Geodatacube_orto_2024_2025.zarr → 1 damaged shard(s) filled with 0 during merge
+2026-11-30 11:15:32 INFO [build_data_updates] Finished orto in 362.2 s → /home/juan/Desktop/GeoAICubes/data/updated/Geodatacube_orto_2024_2025.zarr
+2026-11-30 11:15:32 INFO [build_data_updates] All selected builds OK (1)

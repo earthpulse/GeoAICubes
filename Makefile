@@ -5,6 +5,9 @@ VIEWER_DIR := apps/viewer
 
 COMPOSE := docker compose -f $(COMPOSE_FILE) --env-file $(COMPOSE_ENV_FILE)
 
+# Shell-export vars from config/.env.example for native dev (CLI, API, pytest).
+RUN_WITH_ENV = set -a && . $(COMPOSE_ENV_FILE) && set +a
+
 RUFF_PATHS := src tests
 
 .PHONY: help check check-notebooks test api ui build up up-d down logs minio-up minio-down inventory-export
@@ -38,10 +41,10 @@ check-notebooks:
 	uv run ruff check notebooks
 
 test:
-	uv run pytest
+	$(RUN_WITH_ENV) && uv run pytest
 
 api:
-	GEOAICUBES_API_RELOAD=true uv run python -m geoaicubes.api.main
+	$(RUN_WITH_ENV) && GEOAICUBES_API_RELOAD=true uv run python -m geoaicubes.api.main
 
 ui:
 	cd $(VIEWER_DIR) && bun run dev
@@ -77,4 +80,4 @@ down:
 	$(COMPOSE) down
 
 inventory-export:
-	uv run geoaicubes inventory-export --output $(INVENTORY_EXPORT)
+	$(RUN_WITH_ENV) && uv run geoaicubes inventory-export --output $(INVENTORY_EXPORT)
