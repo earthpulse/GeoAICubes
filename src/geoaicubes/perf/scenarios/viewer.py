@@ -35,7 +35,11 @@ from geoaicubes.perf.scenarios import StoreProfile
 
 RowSink = Callable[[RunRow], None]
 
-# Leaflet requests 256 px by default; 512 is the high-DPI / vector-tile convention.
+# Leaflet requests 256 px by default; 512 is the high-DPI / vector-tile convention and
+# is what the viewer now requests. The two are not interchangeable for level selection:
+# a 512 px tile over the same footprint needs half the ground resolution, so the API
+# picks a finer overview. Both sizes are measured so the pyramid gain is visible at
+# each.
 TILE_SIZES: tuple[int, ...] = (256, 512)
 
 # Fixed viewport trace: same lon/lat centre for every store so the comparison is
@@ -108,14 +112,19 @@ def _tile_for(lon: float, lat: float, z: int) -> TileRequest:
     return TileRequest(z=int(tile.z), x=int(tile.x), y=int(tile.y))
 
 
-def _level_group(target: StoreTarget, zoom: int) -> str | None:
+def _level_group(
+    target: StoreTarget, zoom: int, tile_size: int = 256
+) -> str | None:
     """Overview group the API would serve for ``zoom``; ``None`` for the base array.
 
     Reuses the API's own selector so the benchmark cannot drift from what users get.
+    ``tile_size`` is forwarded because the viewer requests 512 px tiles: a 512 px tile
+    over the same footprint needs half the ground resolution, so without it the
+    benchmark would measure a different level from the one users receive.
     """
     from geoaicubes.api.tiles import tile_group_for
 
-    return tile_group_for(str(target), tile_z=zoom)
+    return tile_group_for(str(target), tile_z=zoom, tile_size=tile_size)
 
 
 def build_reader(
@@ -125,6 +134,7 @@ def build_reader(
     time_index: int = 0,
     chunks: Any = None,
     zoom: int | None = None,
+    tile_size: int = 256,
 ) -> Any:
     """XarrayReader over one variable, selecting a single date and the RGB group.
 
@@ -136,7 +146,8 @@ def build_reader(
 
     ``zoom`` enables resolution-level selection, mirroring what the API does. Without
     it the benchmark measures the base array, which is not what a viewer requests and
-    would understate the optimised layout by the whole pyramid gain.
+    would understate the optimised layout by the whole pyramid gain. ``tile_size``
+    follows the same rule the API applies: 512 px halves the selection target.
     """
     import xarray as xr
     from rio_tiler.constants import WEB_MERCATOR_TMS
@@ -148,7 +159,7 @@ def build_reader(
     store = build_store(target, consolidated=True)
     ds = xr.open_zarr(
         store,
-        group=_level_group(target, zoom) if zoom is not None else None,
+        group=_level_group(target, zoom, tile_size) if zoom is not None else None,
         consolidated=True,
         chunks=resolved_chunks,
     )
@@ -247,18 +258,24 @@ def run_v1(
     if cache == "cold" and backend == "local" and not is_remote(target):
         drop_cache(Path(target))
 
-    # One reader per zoom: the level is chosen when the dataset opens, so a single
-    # reader would serve one level for every zoom in the sweep.
-    readers: dict[int, Any] = {}
+    # One reader per (zoom, tile size): the level is chosen when the dataset opens, so a
+    # single reader would serve one level for every zoom and size in the sweep. The size
+    # matters now that it feeds level selection - a 512 px tile needs a finer overview.
+    readers: dict[tuple[int, int], Any] = {}
     try:
         for zoom in zooms:
-            if zoom not in readers:
-                readers[zoom] = build_reader(
-                    target, profile, time_index=time_index, zoom=zoom
-                )
-            reader = readers[zoom]
             req = _tile_for(*VIEW_CENTRE, zoom)
             for size in tile_sizes:
+                key = (zoom, size)
+                if key not in readers:
+                    readers[key] = build_reader(
+                        target,
+                        profile,
+                        time_index=time_index,
+                        zoom=zoom,
+                        tile_size=size,
+                    )
+                reader = readers[key]
                 samples: list[float] = []
                 ok = True
                 last: np.ndarray | None = None
@@ -356,87 +373,126 @@ def run_v5(
     Uses the same reader instance across tiles, which is what a serving process
     does — so this isolates per-tile cost from repeated store opens.
     """
+    rows: list[RunRow] = []
+    for size in tile_sizes:
+        # One reader per tile size: level selection depends on it, so reusing the
+        # 256 px reader for the 512 px run would measure the wrong overview.
+        reader = build_reader(target, profile, zoom=zoom, tile_size=size)
+        try:
+            rows.extend(
+                _run_v5_for_size(
+                    reader,
+                    target=target,
+                    zoom=zoom,
+                    size=size,
+                    repeats=repeats,
+                    concurrency=concurrency,
+                    run_id=run_id,
+                    manifest_sha=manifest_sha,
+                    backend=backend,
+                    cache=cache,
+                    profile=profile,
+                    on_row=on_row,
+                )
+            )
+        finally:
+            _close_reader(reader)
+    return rows
+
+
+def _run_v5_for_size(
+    reader: Any,
+    *,
+    target: StoreTarget,
+    zoom: int,
+    size: int,
+    repeats: int,
+    concurrency: tuple[int, ...],
+    run_id: str,
+    manifest_sha: str,
+    backend: str,
+    cache: str,
+    profile: StoreProfile,
+    on_row: RowSink | None,
+) -> list[RunRow]:
+    """Screen replay for one tile size, against an already-open reader."""
     from concurrent.futures import ThreadPoolExecutor
 
     rows: list[RunRow] = []
-    reader = build_reader(target, profile, zoom=zoom)
     # Pre-warm: the first tile pays one-off cost that has nothing to do with
     # per-tile serving (metadata fetch, Dask graph build over the extent). It is
     # measured separately in V1 and must not be charged to every screen.
     _tile_exists(reader, (13, 0, 0))  # touch, ignore result
-    try:
-        for size in tile_sizes:
-            n_tiles = SCREEN_SAMPLE_TILES.get(size, 4)
-            centre = _tile_for(*VIEW_CENTRE, zoom)
-            # Only keep tiles that actually intersect the store. Asking for a
-            # neighbour past the edge raises TileOutsideBounds, which would
-            # otherwise abort the whole screen measurement.
-            requests: list[tuple[int, int, int]] = []
-            half = int(np.sqrt(n_tiles) // 2) + 1
-            for dy in range(-half, half + 1):
-                for dx in range(-half, half + 1):
-                    cand = (centre.z, centre.x + dx, centre.y + dy)
-                    if _tile_exists(reader, cand):
-                        requests.append(cand)
-            requests = requests[:n_tiles]
-            if not requests:
+
+    n_tiles = SCREEN_SAMPLE_TILES.get(size, 4)
+    centre = _tile_for(*VIEW_CENTRE, zoom)
+    # Only keep tiles that actually intersect the store. Asking for a
+    # neighbour past the edge raises TileOutsideBounds, which would
+    # otherwise abort the whole screen measurement.
+    requests: list[tuple[int, int, int]] = []
+    half = int(np.sqrt(n_tiles) // 2) + 1
+    for dy in range(-half, half + 1):
+        for dx in range(-half, half + 1):
+            cand = (centre.z, centre.x + dx, centre.y + dy)
+            if _tile_exists(reader, cand):
+                requests.append(cand)
+    requests = requests[:n_tiles]
+    if not requests:
+        return rows
+
+    for workers in concurrency:
+        for _ in range(repeats):
+            if cache == "cold" and backend == "local" and not is_remote(target):
+                drop_cache(Path(target))
+
+            def one(req: tuple[int, int, int], _size: int = size) -> float:
+                z, x, y = req
+                t0 = time.perf_counter()
+                try:
+                    reader.tile(tile_x=x, tile_y=y, tile_z=z, tilesize=_size)
+                except Exception:
+                    return float("nan")
+                return (time.perf_counter() - t0) * 1000
+
+            with count_reads() as tally:
+                if workers == 1:
+                    per = [one(r) for r in requests]
+                else:
+                    with ThreadPoolExecutor(max_workers=workers) as pool:
+                        per = list(pool.map(one, requests))
+
+            arr = np.asarray(per, dtype=float)
+            failures = int(np.isnan(arr).sum())
+            arr = arr[~np.isnan(arr)]
+            if arr.size == 0:
                 continue
-
-            for workers in concurrency:
-                for _ in range(repeats):
-                    if cache == "cold" and backend == "local" and not is_remote(target):
-                        drop_cache(Path(target))
-
-                    def one(req: tuple[int, int, int], _size: int = size) -> float:
-                        z, x, y = req
-                        t0 = time.perf_counter()
-                        try:
-                            reader.tile(tile_x=x, tile_y=y, tile_z=z, tilesize=_size)
-                        except Exception:
-                            return float("nan")
-                        return (time.perf_counter() - t0) * 1000
-
-                    with count_reads() as tally:
-                        if workers == 1:
-                            per = [one(r) for r in requests]
-                        else:
-                            with ThreadPoolExecutor(max_workers=workers) as pool:
-                                per = list(pool.map(one, requests))
-
-                    arr = np.asarray(per, dtype=float)
-                    failures = int(np.isnan(arr).sum())
-                    arr = arr[~np.isnan(arr)]
-                    if arr.size == 0:
-                        continue
-                    total = float(arr.sum()) if workers == 1 else float(arr.max())
-                    rows.append(
-                        RunRow(
-                            run_id=run_id,
-                            manifest_sha=manifest_sha,
-                            scenario="V5",
-                            case_id=f"screen_z{zoom}_ts{size}_w{workers}",
-                            error=f"failures={failures}/{len(per)}" if failures else "",
-                            store=profile.name,
-                            layout_id="baseline",
-                            reader_id="titiler-xarray",
-                            backend=backend,
-                            cache=cache,
-                            workers=workers,
-                            repeat=0,
-                            elapsed_ms=round(total, 3),
-                            p50_ms=round(float(np.median(arr)), 3),
-                            p95_ms=round(float(np.percentile(arr, 95)), 3),
-                            wire_bytes=tally.wire_bytes,
-                            roundtrips=tally.roundtrips,
-                            index_fetches=tally.index_fetches,
-                            range_fetches=tally.range_fetches,
-                            unit="screen",
-                            units_per_s=round(1000 / total, 4) if total > 0 else 0.0,
-                            peak_rss_mb=peak_rss_mb(),
-                        )
-                    )
-                    if on_row is not None:
-                        on_row(rows[-1])
-    finally:
-        _close_reader(reader)
+            total = float(arr.sum()) if workers == 1 else float(arr.max())
+            rows.append(
+                RunRow(
+                    run_id=run_id,
+                    manifest_sha=manifest_sha,
+                    scenario="V5",
+                    case_id=f"screen_z{zoom}_ts{size}_w{workers}",
+                    error=f"failures={failures}/{len(per)}" if failures else "",
+                    store=profile.name,
+                    layout_id="baseline",
+                    reader_id="titiler-xarray",
+                    backend=backend,
+                    cache=cache,
+                    workers=workers,
+                    repeat=0,
+                    elapsed_ms=round(total, 3),
+                    p50_ms=round(float(np.median(arr)), 3),
+                    p95_ms=round(float(np.percentile(arr, 95)), 3),
+                    wire_bytes=tally.wire_bytes,
+                    roundtrips=tally.roundtrips,
+                    index_fetches=tally.index_fetches,
+                    range_fetches=tally.range_fetches,
+                    unit="screen",
+                    units_per_s=round(1000 / total, 4) if total > 0 else 0.0,
+                    peak_rss_mb=peak_rss_mb(),
+                )
+            )
+            if on_row is not None:
+                on_row(rows[-1])
     return rows

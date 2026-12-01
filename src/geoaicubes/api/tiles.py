@@ -37,6 +37,7 @@ from typing import Annotated
 
 import attr
 from fastapi import FastAPI, Query, Request
+from starlette.datastructures import QueryParams
 from titiler.core.errors import DEFAULT_STATUS_CODES, add_exception_handlers
 from titiler.xarray.extensions import DatasetMetadataExtension, ValidateExtension
 from titiler.xarray.factory import TilerFactory
@@ -48,6 +49,12 @@ logger = logging.getLogger(__name__)
 
 TILE_MOUNT_PREFIX = "/tiles/zarr"
 
+#: Output size assumed when ``tilesize`` is absent (Leaflet's default).
+DEFAULT_TILE_SIZE = 256
+#: Ceiling on ``tilesize``: one 4096 px render is already 16x a normal tile's work, and
+#: an unbounded value lets a single request hold a worker thread for an arbitrary time.
+MAX_TILE_SIZE = 2048
+
 
 def tile_group_for(
     src_path: str,
@@ -56,6 +63,7 @@ def tile_group_for(
     group: str | None = None,
     auto_level: bool = True,
     level_prefer: str = "finer",
+    tile_size: int = 256,
 ) -> str | None:
     """Group to open for one tile request; ``None`` means the base array.
 
@@ -67,6 +75,12 @@ def tile_group_for(
     * ``auto_level=False`` or no zoom disables selection entirely.
     * Any failure (unreadable store, no coordinates) returns ``None`` rather than
       failing the request, so tiling never breaks because of a selection bug.
+
+    ``tile_size`` matters even though the footprint does not change with it: a 512 px
+    tile covering the same ground needs each *output* pixel to be half as wide, so the
+    selection target halves with it. A viewer that asks for 512 px tiles with
+    ``zoomOffset: -1`` therefore lands on exactly the same level as 256 px tiles at one
+    zoom in - 4x fewer requests for the same bytes read.
     """
     if group is not None or not auto_level or tile_z is None:
         return group
@@ -75,7 +89,11 @@ def tile_group_for(
 
     try:
         level = level_from_query(
-            src_path, zoom=tile_z, enabled=True, prefer=level_prefer
+            src_path,
+            zoom=tile_z,
+            tile_size=tile_size,
+            enabled=True,
+            prefer=level_prefer,
         )
     except Exception:
         logger.warning("level selection failed for %s", src_path, exc_info=True)
@@ -189,6 +207,11 @@ def level_reader_params(
     The zoom comes from ``request.path_params``, so no ``z`` parameter is declared here
     - one declaration cannot serve both ``/tiles/{z}`` and ``/info`` routes.
 
+    ``tilesize`` is read from the query string directly for the same reason the zoom is
+    read from path params: declaring it here would make it a reader parameter that
+    titiler then forwards to the reader, which does not accept it. It is only used to
+    make level selection aware that a 512 px tile needs half the ground resolution.
+
     Returns a :class:`ReaderParams` whose ``as_dict()`` drops ``None``, which is what
     titiler calls on the dependency result.
     """
@@ -198,14 +221,20 @@ def level_reader_params(
     except (TypeError, ValueError):
         zoom = None
 
+    tile_size = _tile_size_from_request(request)
+
     target = resolve_tile_target(url)
     resolved = group
     if resolved is None and auto_level and zoom is not None:
         resolved = tile_group_for(
-            target, tile_z=zoom, auto_level=True, level_prefer=level_prefer
+            target,
+            tile_z=zoom,
+            auto_level=True,
+            level_prefer=level_prefer,
+            tile_size=tile_size,
         )
         if resolved:
-            logger.debug("z%d -> %s for %s", zoom, resolved, target)
+            logger.debug("z%d ts%d -> %s for %s", zoom, tile_size, resolved, target)
 
     return ReaderParams(
         variable=variable,
@@ -214,6 +243,28 @@ def level_reader_params(
         sel=sel,
         method=method,
     )
+
+
+def _tile_size_from_request(request: Request) -> int:
+    """``tilesize`` query parameter, or 256 (Leaflet's default) when absent/invalid.
+
+    Reads ``scope["query_string"]`` directly rather than through
+    ``request.query_params`` because a ``Request`` built for a dependency test may carry
+    a minimal scope, and ``query_params`` raises ``KeyError`` on one without it. Absence
+    means 256 either way.
+    """
+    raw = request.scope.get("query_string") or b""
+    if not raw:
+        return DEFAULT_TILE_SIZE
+    values = QueryParams(raw if isinstance(raw, bytes) else raw.encode())
+    size_raw = values.get("tilesize")
+    if not size_raw:
+        return DEFAULT_TILE_SIZE
+    try:
+        size = int(size_raw)
+    except (TypeError, ValueError):
+        return DEFAULT_TILE_SIZE
+    return size if 0 < size <= MAX_TILE_SIZE else DEFAULT_TILE_SIZE
 
 
 def build_tiler() -> TilerFactory:

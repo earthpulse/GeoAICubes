@@ -66,6 +66,9 @@ def test_tile_call_uses_keywords_not_positional_order() -> None:
     and morecantile then divides by an underflowed scale, producing
     ``OverflowError: cannot convert float infinity to integer`` from inside
     a tile-matrix lookup — which reads like a corrupt dataset.
+
+    V5's tile calls live in ``_run_v5_for_size`` since the per-tile-size reader split;
+    checking only ``run_v5`` would pass vacuously.
     """
     import inspect
 
@@ -76,9 +79,9 @@ def test_tile_call_uses_keywords_not_positional_order() -> None:
         "run_v1 must call reader.tile with keyword arguments"
     )
 
-    source_v5 = inspect.getsource(viewer.run_v5)
+    source_v5 = inspect.getsource(viewer._run_v5_for_size)
     assert "tile_x=" in source_v5 and "tile_z=" in source_v5, (
-        "run_v5 must call reader.tile with keyword arguments"
+        "_run_v5_for_size must call reader.tile with keyword arguments"
     )
 
 

@@ -112,6 +112,16 @@ body {
   color: var(--error);
 }
 
+/* Inline identifiers inside a banner (URLs, port numbers). */
+.banner code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.8125rem;
+  background: rgb(0 0 0 / 6%);
+  padding: 0 0.2rem;
+  border-radius: 3px;
+  word-break: break-all;
+}
+
 .main {
   display: grid;
   grid-template-columns: minmax(260px, 340px) minmax(0, 1fr);

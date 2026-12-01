@@ -95,11 +95,10 @@
   <header class="header">
     <div class="header-titles">
       <h1>GeoAICubes Viewer</h1>
-      <p class="tagline">Zarr discovery — map layers via API only</p>
     </div>
     <div class="header-meta">
       <p class="status-line">
-        <span class="pill" class:error={Boolean(healthError)}>
+        <span class="pill" class:error={Boolean(healthError)} title={healthError ?? ''}>
           {#if healthLoading}
             Health…
           {:else if healthError}
@@ -114,6 +113,22 @@
       </p>
     </div>
   </header>
+
+  {#if healthError}
+    <!--
+      Say *which* URL failed. "API unreachable" alone is ambiguous between a stopped
+      container, a port not forwarded to the host, and CORS rejecting the origin.
+      Browsers report the last two as the same opaque "Failed to fetch".
+    -->
+    <div class="banner error" role="alert">
+      Cannot reach the API at <code>{apiBase}</code>: {healthError}.
+      {#if apiBase.includes('localhost')}
+        If the containers are healthy, check that <code>:8000</code> is published to the
+        host (<code>docker compose ps</code>) — this request comes from your browser, not
+        from inside the Compose network.
+      {/if}
+    </div>
+  {/if}
 
   {#if inv.inventoryError}
     <div class="banner error" role="alert">

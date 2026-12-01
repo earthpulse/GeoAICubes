@@ -47,6 +47,38 @@ make up-d         # API + UI + MinIO in Docker
 
 Compose: `deploy/docker-compose.yml` with env template `config/.env.example`.
 
+### Viewer says "API unreachable" but the API logs look healthy
+
+These are two different network namespaces, and the logs cannot tell them apart:
+
+| What you see | Where it came from |
+|---|---|
+| `GET /health 200 OK` from `127.0.0.1:xxxxx` | the **container's own healthcheck** |
+| `GET /tiles/... 200 OK` from `172.23.0.1:xxxxx` | the **host gateway** = a real browser |
+
+So a stream of `200 OK` proves the app works *inside* the container, nothing more. The
+viewer calls the API from **your browser**, so host `:8000` must be published. Run:
+
+```bash
+make check-stack        # container state AND host reachability, separately
+```
+
+Common causes, in order:
+
+1. **Port not published** — `docker compose ps` shows `8000/tcp` without a `->`. A stale
+   container from an interrupted `make up` (Ctrl-C) is the usual reason; `make down` first.
+2. **IPv6 vs IPv4** — `localhost` resolving to `::1` while nothing listens there. The
+   browser reports this identically to a closed port. `make check-stack` tests both and
+   says which failed; `VITE_API_BASE_URL=http://127.0.0.1:8000` sidesteps it.
+3. **A native `make api`/`make ui` already holds the port**, so the container fails to
+   bind. `make check-stack` reports the conflict.
+
+`ERR_CONNECTION_REFUSED` is always TCP-level: no process accepted the connection. It is
+never CORS (that appears as a CORS error with a response) and never the tile cache.
+
+The viewer now shows the failing URL and aborts after 15 s instead of hanging on
+"Health…" indefinitely, so this state is visible rather than silent.
+
 ### Side-by-side compare stacks (updated vs optimised)
 
 Run **two independent Compose projects** so you can pan/zoom the same layers in two browser tabs and compare tile latency (D1.3 / optimisation work). Each stack is API + viewer + MinIO; both bind-mount host `data/` and differ only in `GEOAICUBES_COMPOSE_LOCAL__ROOT`.
@@ -178,6 +210,61 @@ A level is only used when its resolution is **at least as fine as** the tile's, 
 `s2` at z13 reads its 10 m base rather than upsampling an 80 m overview. An explicit
 `?group=` always wins, and `auto_level=false` disables selection. The inventory
 advertises the available levels per store in a `levels` field.
+
+Selection is memoised (`io/levels.py`): it is deterministic per `(store, zoom,
+tilesize, prefer)` and reading `multiscales.layout` cost 4.1 ms on every request
+before it was cached. `build_level` clears the memo, so a process that builds a
+pyramid and then serves it does not keep a decision made before the levels existed.
+
+`tilesize` participates in the selection because a 512 px tile needs half the ground
+resolution of a 256 px one for the same footprint. That is what makes the viewer's
+`tileSize: 512` + `zoomOffset: -1` land on exactly the level the 256 px configuration
+would have picked — same bytes read, a quarter of the requests.
+
+### Tile response cache
+
+A repeated tile — same `z/x/y`, store version, bands, time, rescale and output format —
+is served from memory rather than re-rendered (`api/tile_cache.py`). Measured on
+`orto`: **139 ms → ~2 ms**.
+
+| Piece | Why it is not just `hash(url)` |
+|---|---|
+| Canonical key | Query is parsed, so parameter *order* does not create a duplicate entry |
+| Repeated values keep order | `sel=bands=RED&sel=bands=GRN` and the reverse are different images |
+| Store version in the key | `optimise` rewrites `overviews/` in place; without it a rebuild serves stale tiles forever |
+| Single-flight | A cold 1920×1080 viewport is ~35 concurrent misses of the same tile |
+| `Cache-Control` + `ETag` | Lets the browser skip the request; `If-None-Match` gets a `304` |
+
+Sized by **bytes**, not entries, so one store's large PNGs cannot evict another's:
+512 MiB ≈ 3000 tiles ≈ 75 viewports at 113 KiB/tile.
+
+```bash
+curl -s localhost:8000/health/cache   # hits, misses, bytes, budget
+```
+
+Disable with `GEOAICUBES_TILE_CACHE__MB=0` or `GEOAICUBES_TILE_CACHE__ENABLED=false`.
+
+**Viewer transport.** The map requests 512 px WebP at `zoomOffset: -1`, so the URL zoom
+is one below the map zoom and the footprint is unchanged. Measured over a cold
+1920×1080 viewport at map zoom 13 on `orto`:
+
+| Configuration | Requests | Render | Payload |
+|---|---:|---:|---:|
+| 256 px PNG (Leaflet default) | 35 | 5343 ms | 4.13 MiB |
+| **512 px WebP (shipped)** | 15 | **3217 ms** | **0.72 MiB** |
+| 512 px PNG | 15 | 3560 ms | 6.99 MiB |
+
+So: ~40 % less render time and **5.7× less traffic**. PNG at 512 px is the one
+configuration to avoid — it costs more bytes than the 256 px path it replaces.
+
+Categorical layers stay PNG: rio-tiler's WebP is lossy by default, so class
+boundaries would blend into colours that are not on the legend.
+
+Panning is deferred to `moveend` (`updateWhenIdle: true`), which stops a slow drag
+from queuing several viewports of tiles that are discarded on arrival. Zoom still
+fires immediately, and Leaflet aborts the superseded tiles itself
+(`TileLayer._abortLoading`); the API does not cancel the work, it finishes and populates
+the cache, so panning back is instant.
 
 Building is bounded in memory: reads happen in 4096 px 2-D tiles, not whole dates.
 A 0.25 m `orto` date is 37 GiB, and a row strip across its 128000-px width forces a

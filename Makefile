@@ -19,13 +19,14 @@ COMPOSE_UPDATED := docker compose -f $(COMPOSE_FILE) -f $(COMPOSE_PORTS_UPDATED)
 PORTS_DEFAULT := 8000 5173 9000 9001
 PORTS_UPDATED := 8001 5174 9010 9011
 CHECK_PORTS := scripts/check-ports.sh
+CHECK_STACK := scripts/check-stack.sh
 
 # Shell-export vars from config/.env.example for native dev (CLI, API, pytest).
 RUN_WITH_ENV = set -a && . $(COMPOSE_ENV_FILE) && set +a
 
 RUFF_PATHS := src tests
 
-.PHONY: help check check-notebooks test api ui build up up-d down logs minio-up minio-down compare-up compare-down compare-logs-updated compare-logs-optimised inventory-export stac-build stac-inspect stac-validate stac-validate-api perf-env perf-manifest perf-baseline-local perf-baseline-s3 perf-baseline-full perf-compare perf-viz perf-ai perf-ndvi perf-viz-s3 perf-ai-s3 perf-ndvi-s3
+.PHONY: help check check-notebooks test api ui build up up-d down logs minio-up minio-down compare-up compare-down compare-logs-updated compare-logs-optimised inventory-export stac-build stac-inspect stac-validate stac-validate-api perf-env perf-manifest perf-baseline-local perf-baseline-s3 perf-baseline-full perf-compare perf-viz perf-ai perf-ndvi perf-viz-s3 perf-ai-s3 perf-ndvi-s3 check-stack
 
 INVENTORY_EXPORT := config/inventory-export.json
 
@@ -43,6 +44,7 @@ help:
 	@echo "  make up                docker compose up --build (foreground; streams logs here)"
 	@echo "  make up-d              docker compose up -d (background; open http://localhost:5173)"
 	@echo "  make logs              follow api + ui container logs (after up-d)"
+	@echo "  make check-stack       is the API reachable from the HOST, not just healthy in Docker?"
 	@echo "  make minio-up          MinIO only (:9000 / :9001) for native API/UI dev"
 	@echo "  make minio-down        Stop MinIO container"
 	@echo "  make inventory-export  Snapshot GET /api/v1/inventory/zarr → $(INVENTORY_EXPORT)"
@@ -77,6 +79,12 @@ build:
 
 up:
 	@./$(CHECK_PORTS) $(COMPOSE_PROJECT) $(PORTS_DEFAULT)
+	@echo "Starting the stack in the foreground. Once the API is healthy, open:"
+	@echo "  Viewer:  http://localhost:5173   (the UI calls the API from YOUR browser,"
+	@echo "                                     so host :8000 must be reachable)"
+	@echo "  API:     http://localhost:8000/health"
+	@echo "  No Vite banner here; run 'make up-d' instead for background + log tail."
+	@echo ""
 	$(COMPOSE) up
 
 up-d:
@@ -92,6 +100,12 @@ up-d:
 
 logs:
 	$(COMPOSE) logs -f ui api
+
+# Separates "container healthy" from "browser can reach it". Those are different
+# network namespaces: the API logs its own healthcheck as 127.0.0.1, which looks
+# healthy while localhost:8000 refuses the browser's connection.
+check-stack:
+	@./$(CHECK_STACK)
 
 minio-up:
 	$(COMPOSE) up -d minio

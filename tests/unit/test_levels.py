@@ -8,6 +8,8 @@ import xarray as xr
 
 from geoaicubes.io.levels import (
     Level,
+    clear_level_cache,
+    level_cache_info,
     level_from_query,
     select_level,
     tile_resolution_m,
@@ -143,3 +145,65 @@ def test_level_from_query_without_pyramid(tmp_path) -> None:
     )
     ds.to_zarr(path, mode="w", zarr_format=3, consolidated=True)
     assert level_from_query(path, zoom=10) is None
+
+
+def test_selection_is_memoised(pyramid) -> None:
+    """Recomputing this cost 4.1 ms on a warm store, before every tile render.
+
+    Pinned by counting calls, not by timing: a cache that silently stopped working
+    would still be correct, just slow, and a timing assertion would be flaky.
+    """
+    clear_level_cache()
+    level_from_query(pyramid, zoom=10)
+    before = level_cache_info().hits
+    level_from_query(pyramid, zoom=10)
+    level_from_query(pyramid, zoom=10)
+    assert level_cache_info().hits == before + 2
+
+
+def test_clear_level_cache_drops_stale_decisions(pyramid) -> None:
+    """A rebuild in the same process must not keep serving the old level choice."""
+    level_from_query(pyramid, zoom=10)
+    clear_level_cache()
+    after = level_cache_info()
+    assert after.misses == 0 and after.currsize == 0
+    # Still answers correctly from cold.
+    assert level_from_query(pyramid, zoom=10).group == "overviews/L64"
+
+
+def test_disabled_selection_is_never_cached_as_a_result(pyramid) -> None:
+    """``enabled=False`` must not memoise ``None`` and poison the enabled path."""
+    assert level_from_query(pyramid, zoom=10, enabled=False) is None
+    assert level_from_query(pyramid, zoom=10) is not None
+
+
+def test_tile_size_halves_the_selection_target(pyramid) -> None:
+    """A 512 px tile needs half the ground resolution, so it picks a finer level.
+
+    At z11 a 256 px tile is 76 m/px, so the 64 m level is still fine enough; a 512 px
+    tile is 38 m/px, where 64 m would upsample and the 8 m level is the right read.
+    This is what makes ``zoomOffset: -1`` in the viewer land on the same overview the
+    256 px configuration would have chosen.
+    """
+    from geoaicubes.api.tiles import tile_group_for
+
+    assert tile_group_for(str(pyramid), tile_z=11, tile_size=256) == "overviews/L64"
+    assert tile_group_for(str(pyramid), tile_z=11, tile_size=512) == "overviews/L8"
+
+
+def test_default_tile_size_is_256(pyramid) -> None:
+    from geoaicubes.api.tiles import tile_group_for
+
+    assert tile_group_for(str(pyramid), tile_z=11) == tile_group_for(
+        str(pyramid), tile_z=11, tile_size=256
+    )
+
+
+def test_512px_at_lower_zoom_matches_256px(pyramid) -> None:
+    """The viewer's configuration must read the same level as the plain one."""
+    from geoaicubes.api.tiles import tile_group_for
+
+    for zoom in (12, 13, 14):
+        plain = tile_group_for(str(pyramid), tile_z=zoom, tile_size=256)
+        viewer = tile_group_for(str(pyramid), tile_z=zoom - 1, tile_size=512)
+        assert plain == viewer, f"z{zoom} 256px vs z{zoom - 1} 512px diverged"

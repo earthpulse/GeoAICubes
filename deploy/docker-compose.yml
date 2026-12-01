@@ -33,6 +33,10 @@ services:
       GEOAICUBES_S3__SECRET_ACCESS_KEY: ${GEOAICUBES_S3__SECRET_ACCESS_KEY:-geoaicubes-dev-only}
       GEOAICUBES_S3__REGION: ${GEOAICUBES_S3__REGION:-us-east-1}
       GEOAICUBES_S3__USE_SSL: ${GEOAICUBES_S3__USE_SSL:-false}
+      # Tile response cache: a repeat of the same tile is served from memory.
+      GEOAICUBES_TILE_CACHE__ENABLED: ${GEOAICUBES_TILE_CACHE__ENABLED:-true}
+      GEOAICUBES_TILE_CACHE__MB: ${GEOAICUBES_TILE_CACHE__MB:-512}
+      GEOAICUBES_TILE_CACHE__MAX_AGE_SECONDS: ${GEOAICUBES_TILE_CACHE__MAX_AGE_SECONDS:-86400}
       # Read-only Zarr tree at /data, so STAC asset hrefs resolve over HTTP.
       GEOAICUBES_STAC__SERVE_DATA: ${GEOAICUBES_STAC__SERVE_DATA:-true}
     volumes:

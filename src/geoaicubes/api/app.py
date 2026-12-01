@@ -14,6 +14,7 @@ from geoaicubes import __version__
 from geoaicubes.api.routes import health, inventory
 from geoaicubes.api.stac_api import CatalogFiles, mount_stac_api
 from geoaicubes.api.stac_static import mount_data, mount_stac
+from geoaicubes.api.tile_cache import install_tile_cache
 from geoaicubes.api.tiles import mount_zarr_tiler
 from geoaicubes.io.s3 import apply_s3_env
 from geoaicubes.logging_config import configure_logging
@@ -82,6 +83,14 @@ def create_app(**kwargs: Any) -> FastAPI:
         lifespan=kwargs.pop("lifespan", _lifespan),
         **kwargs,
     )
+
+    # Tile cache first, CORS second: ``add_middleware`` *prepends*, and Starlette wraps
+    # the stack so that the first entry ends up outermost. Adding CORS last therefore
+    # puts it outside the cache, which is required - a replayed tile must get its
+    # ``Access-Control-Allow-Origin`` from CORS for the *requesting* origin rather than
+    # replaying one stored for a different origin. The cache also sets
+    # ``Cache-Control``/``ETag`` so the browser can skip the request on a repeat.
+    install_tile_cache(app)
 
     app.add_middleware(
         CORSMiddleware,

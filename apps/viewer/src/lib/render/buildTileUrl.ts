@@ -6,7 +6,7 @@ import type {
 } from '../types/inventory.ts'
 
 const BAND_DIMS = new Set(['band', 'bands', 'wavelength'])
-const KEEP_PARAMS = new Set(['url', 'variable', 'coord_crs'])
+const KEEP_PARAMS = new Set(['url', 'variable', 'coord_crs', 'auto_level'])
 const S2_RGB_BANDS = ['B04', 'B03', 'B02'] as const
 const ORTHO_RGB = ['RED', 'GRN', 'BLU'] as const
 
@@ -189,14 +189,17 @@ export function buildTileUrlFromTemplate(
   store: ZarrStoreInventory,
   variable: string,
   timeIndex: number,
+  tilesize?: number,
 ): string {
+  const withExt = templateExtension(template, cap, state)
   if (!cap || !state) {
-    return template.replace(/\{z\}/g, '{z}')
+    return withExt
   }
 
-  const qIndex = template.indexOf('?')
-  const path = qIndex === -1 ? template : template.slice(0, qIndex)
-  const parsed = parseQuery(template)
+  const qIndex = withExt.indexOf('?')
+  const path = qIndex === -1 ? withExt : withExt.slice(0, qIndex)
+  const parsed = parseQuery(withExt)
+
   const pairs: [string, string][] = []
 
   for (const key of KEEP_PARAMS) {
@@ -218,8 +221,33 @@ export function buildTileUrlFromTemplate(
 
   appendVisParams(pairs, cap, state, timeLabel, variable, store)
 
+  // 512 px output. The server also uses this to halve its level-selection target, so
+  // a 512 px tile at z-1 resolves to the same overview a 256 px tile at z would.
+  if (tilesize && tilesize !== 256) {
+    pairs.push(['tilesize', String(tilesize)])
+  }
+
   const query = pairs
     .map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v)}`)
     .join('&')
   return `${path}?${query}`
+}
+
+/**
+ * Swap the template's image extension for the one matching the render mode.
+ *
+ * Colormapped class rasters stay PNG: rio-tiler's WebP is lossy by default, so class
+ * boundaries would blend into colours that are not on the legend.
+ */
+export function templateExtension(
+  template: string,
+  cap: RenderCapability | undefined,
+  state: LayerRenderState | undefined,
+): string {
+  const qIndex = template.indexOf('?')
+  const path = qIndex === -1 ? template : template.slice(0, qIndex)
+  const query = qIndex === -1 ? '' : template.slice(qIndex)
+  const want = state?.mode === 'categorical' ? 'png' : 'webp'
+  const swapped = path.replace(/\.(png|webp|jpe?g)$/i, `.${want}`)
+  return `${swapped}${query}`
 }

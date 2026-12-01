@@ -396,6 +396,9 @@ def build_level(
     # means build -> read works without the caller knowing about it.
     _consolidate(source_path)
     _write_geozarr(source_path, root=root)
+    # Level selection is memoised in geoaicubes.io.levels; a process that built a
+    # pyramid and then serves it must not keep a decision made before it existed.
+    _invalidate_level_selection()
     size = _group_bytes(source_path / root / f"L{factor}")
     logger.info(
         "%s: wrote %s factor=%d resampling=%s shape=%s (%.1f MiB)",
@@ -512,6 +515,7 @@ def _drop_level(store: Path, factor: int, *, root: str) -> None:
         shutil.rmtree(target)
         logger.info("%s: removed %s for rebuild", store.name, root + f"/L{factor}")
         _consolidate(store)
+        _invalidate_level_selection()
 
 
 def _write_geozarr(store: Path, *, root: str) -> None:
@@ -537,6 +541,21 @@ def _consolidate(store: Path) -> None:
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
         zarr.consolidate_metadata(str(store))
+
+
+def _invalidate_level_selection() -> None:
+    """Drop memoised zoom -> level decisions after writing a pyramid.
+
+    Best-effort by design: a store build must not fail because the serving process
+    holds a cache it cannot reach. Separate processes simply keep their entry until
+    they restart, which is why the tile cache keys on ``zarr.json`` mtime as well.
+    """
+    try:
+        from geoaicubes.io.levels import clear_level_cache
+
+        clear_level_cache()
+    except Exception:
+        logger.debug("level selection cache not invalidated", exc_info=True)
 
 
 def _add_level_metadata(store: Path, factor: int, *, root: str) -> None:

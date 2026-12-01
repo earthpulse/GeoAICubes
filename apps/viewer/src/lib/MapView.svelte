@@ -3,6 +3,7 @@
   import L from 'leaflet'
   import { tileUrlForLayer } from './api/client.ts'
   import { extentToLatLngBounds, unionLatLngBounds } from './geo/extent.ts'
+  import { TILE_PX, cubeTileLayerOptions } from './geo/tileZoom.ts'
 
   /**
    * @type {{
@@ -28,10 +29,11 @@
     map = L.map(mapEl, {
       center: [41.9, 2.4],
       zoom: 8,
+      maxZoom: 21,
     })
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       attribution: '&copy; OpenStreetMap contributors',
-      maxZoom: 19,
+      maxZoom: 21,
     }).addTo(map)
 
     return () => {
@@ -58,12 +60,25 @@
     }
 
     for (const layer of visible) {
-      const url = tileUrlForLayer(apiBase, layer)
+      const url = tileUrlForLayer(apiBase, layer, TILE_PX)
       const existing = overlayById.get(layer.layerId)
       if (existing?.url === url) {
         continue
       }
+      const zoomOpts = cubeTileLayerOptions(layer.store)
+      // `setUrl` on an unchanged layer swaps the URL and redraws, which keeps the
+      // tiles already decoded for the old bands on screen until the new ones arrive
+      // instead of blanking the layer. A different tile size or zoom offset cannot be
+      // changed in place, so those still rebuild the layer.
       if (existing) {
+        const reusable =
+          existing.layer.options.tileSize === zoomOpts.tileSize &&
+          existing.layer.options.zoomOffset === zoomOpts.zoomOffset
+        if (reusable) {
+          existing.layer.setUrl(url)
+          overlayById.set(layer.layerId, { layer: existing.layer, url })
+          continue
+        }
         map.removeLayer(existing.layer)
         overlayById.delete(layer.layerId)
       }
@@ -71,6 +86,17 @@
         opacity: 0.85,
         attribution: 'GeoAICubes API / TiTiler',
         crossOrigin: false,
+        maxZoom: zoomOpts.maxZoom,
+        maxNativeZoom: zoomOpts.maxNativeZoom,
+        bounds: zoomOpts.bounds,
+        tileSize: zoomOpts.tileSize,
+        zoomOffset: zoomOpts.zoomOffset,
+        updateWhenIdle: zoomOpts.updateWhenIdle,
+        keepBuffer: zoomOpts.keepBuffer,
+        // Tiles are immutable for a given URL, and the API says so with a long
+        // max-age plus an ETag. Letting the browser keep them is what makes panning
+        // back to a viewport instant - Leaflet does not re-request a tile it still has.
+        updateWhenZooming: true,
       })
       /**
        * Surface tile failures. Without this a broken layer is a silent blank

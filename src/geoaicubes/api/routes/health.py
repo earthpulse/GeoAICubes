@@ -1,4 +1,4 @@
-"""Liveness probe."""
+"""Liveness probe and cache diagnostics."""
 
 from __future__ import annotations
 
@@ -31,3 +31,20 @@ def health() -> dict[str, Any]:
         "service": "geoaicubes-api",
         "version": __version__,
     }
+
+
+@router.get("/health/cache")
+def cache_health() -> dict[str, Any]:
+    """Tile response cache counters for this process.
+
+    Exists because the cache is otherwise invisible: a hit and a miss look identical
+    over the wire, so without a counter there is no way to tell whether the middleware
+    is doing anything at all - which is exactly how the earlier, unwired attempts at
+    tile optimisation looked fine and did nothing.
+    """
+    from geoaicubes.api.tile_cache import installed_tile_cache
+
+    cache = installed_tile_cache()
+    if cache is None:
+        return {"enabled": False, "detail": "tile response cache not installed"}
+    return {"enabled": True, **cache.stats()}
