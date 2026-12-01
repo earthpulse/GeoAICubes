@@ -1,5 +1,6 @@
 import { fetchInventory, fetchStore } from '../api/client.ts'
 import { initialRenderState } from '../render/buildTileUrl.ts'
+import { validTimeAxisIndices } from '../render/timeSelection.ts'
 import type { LayerRenderState, MapLayer, ZarrStoreInventory } from '../types/inventory.ts'
 
 export function buildMapLayers(stores: ZarrStoreInventory[]): MapLayer[] {
@@ -74,11 +75,16 @@ export function createInventoryState(apiBase: string): InventoryState {
     try {
       const list = await fetchInventory(apiBase)
       stores = list.stores
-      mapLayers = buildMapLayers(stores)
+      mapLayers = buildMapLayers(stores).map((layer) => {
+        const valid = validTimeAxisIndices(layer.store)
+        const idx = valid[0] ?? 0
+        return { ...layer, timeIndex: idx }
+      })
       const nextTime: Record<string, number> = { ...timeIndexByStore }
       for (const s of stores) {
         if (nextTime[s.id] === undefined) {
-          nextTime[s.id] = 0
+          const valid = validTimeAxisIndices(s)
+          nextTime[s.id] = valid[0] ?? 0
         }
       }
       timeIndexByStore = nextTime
@@ -176,9 +182,12 @@ export function createInventoryState(apiBase: string): InventoryState {
   }
 
   function setTimeIndex(storeId: string, index: number) {
-    timeIndexByStore = { ...timeIndexByStore, [storeId]: index }
+    const store = stores.find((s) => s.id === storeId)
+    const valid = store ? validTimeAxisIndices(store) : [index]
+    const axisIndex = valid.includes(index) ? index : (valid[0] ?? index)
+    timeIndexByStore = { ...timeIndexByStore, [storeId]: axisIndex }
     mapLayers = mapLayers.map((layer) =>
-      layer.storeId === storeId ? { ...layer, timeIndex: index } : layer,
+      layer.storeId === storeId ? { ...layer, timeIndex: axisIndex } : layer,
     )
   }
 

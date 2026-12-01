@@ -52,9 +52,15 @@ def ok_command() -> None:
 
 
 def _inventory_list_payload() -> dict:
+    """Fresh inventory for a file snapshot.
+
+    ``use_cache=False``: `inventory-export` and `inventory` exist to record the state of
+    the stores at this moment, so returning a cached response would quietly produce a
+    stale snapshot. The API endpoint is where caching belongs.
+    """
     from geoaicubes.io.inventory import list_zarr_inventory
 
-    return list_zarr_inventory().model_dump(mode="json")
+    return list_zarr_inventory(use_cache=False).model_dump(mode="json")
 
 
 def _inventory_from_api(api_base: str) -> dict:

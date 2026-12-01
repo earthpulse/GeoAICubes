@@ -39,23 +39,37 @@ services:
       GEOAICUBES_TILE_CACHE__MAX_AGE_SECONDS: ${GEOAICUBES_TILE_CACHE__MAX_AGE_SECONDS:-86400}
       # Read-only Zarr tree at /data, so STAC asset hrefs resolve over HTTP.
       GEOAICUBES_STAC__SERVE_DATA: ${GEOAICUBES_STAC__SERVE_DATA:-true}
+      # Multi-process serving. Tile rendering is CPU-bound and a fitted viewport needs
+      # 15-40 tiles, so one worker serialises the whole first paint. Uvicorn silently
+      # ignores `workers` while `reload` is on, which is why this stack runs through
+      # `geoaicubes.api.main` (it refuses that combination instead).
+      #
+      # Measured cold viewport (15 tiles, 6 parallel): 1 worker ~3200 ms, 4 ~1800 ms,
+      # 8 ~930 ms, 16 no better than 8.
+      #
+      # The tile cache is per process, so memory is workers x GEOAICUBES_TILE_CACHE__MB:
+      # 8 x 512 MiB = 4 GiB. Lower the worker count on a small VM (2-4 gains most of it).
+      GEOAICUBES_API_WORKERS: ${GEOAICUBES_API_WORKERS:-8}
+      GEOAICUBES_API_RELOAD: ${GEOAICUBES_API_RELOAD:-false}
+      # Inventory is revalidated against store metadata rather than rebuilt: it costs
+      # ~244 ms locally and ~7.5 s on S3, and the viewer calls it on every reload.
+      GEOAICUBES_INVENTORY_CACHE__ENABLED: ${GEOAICUBES_INVENTORY_CACHE__ENABLED:-true}
+      GEOAICUBES_INVENTORY_CACHE__TTL_S: ${GEOAICUBES_INVENTORY_CACHE__TTL_S:-30}
+      # Shared between the workers above: without it each one rebuilds the inventory
+      # once (250 ms local, seconds on S3), which is exactly what this cache is for.
+      GEOAICUBES_INVENTORY_CACHE__DIR: /tmp/geoaicubes-inventory
     volumes:
       - ../data:/data:ro
       - ../src:/app/src:ro
       # The static STAC catalog is a committed artefact, not a build output.
       - ../catalog:/app/catalog:ro
     command:
-      [
-        "uvicorn",
-        "geoaicubes.api.main:app",
-        "--host",
-        "0.0.0.0",
-        "--port",
-        "8000",
-        "--reload",
-        "--reload-dir",
-        "/app/src",
-      ]
+      # Through `geoaicubes.api.main` rather than `uvicorn ...:app` so that workers and
+      # reload are validated together (uvicorn silently ignores --workers under
+      # --reload, which would make the setting above a no-op).
+      - python
+      - -m
+      - geoaicubes.api.main
     # The viewer is useless without the API, so gate it on a real /health response
     # rather than on the container merely having been created. A dead API (bad env,
     # import error, reload crash) now fails visibly instead of leaving a UI that

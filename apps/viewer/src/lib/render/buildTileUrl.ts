@@ -4,6 +4,7 @@ import type {
   RenderMode,
   ZarrStoreInventory,
 } from '../types/inventory.ts'
+import { timeDimNameFromCap, timeLabelAtIndex } from './timeSelection.ts'
 
 const BAND_DIMS = new Set(['band', 'bands', 'wavelength'])
 const KEEP_PARAMS = new Set(['url', 'variable', 'coord_crs', 'auto_level'])
@@ -94,11 +95,6 @@ function bandDimName(cap: RenderCapability): string | null {
   return found?.name ?? null
 }
 
-function timeDimName(cap: RenderCapability): string | null {
-  const found = cap.extra_dims.find((d) => d.kind === 'datetime')
-  return found?.name ?? null
-}
-
 function appendVisParams(
   pairs: [string, string][],
   cap: RenderCapability,
@@ -111,7 +107,7 @@ function appendVisParams(
   const mode: RenderMode = state.mode
   const sel: Record<string, string[]> = { ...defaults.sel }
 
-  const tDim = timeDimName(cap)
+  const tDim = timeDimNameFromCap(cap)
   if (timeLabel && tDim) {
     sel[tDim] = [timeLabel]
   }
@@ -211,13 +207,7 @@ export function buildTileUrlFromTemplate(
     }
   }
 
-  let timeLabel: string | null = null
-  const values = store.time?.values
-  if (values && values.length > timeIndex) {
-    timeLabel = values[timeIndex]
-  } else if (store.time?.start && timeIndex === 0) {
-    timeLabel = store.time.start
-  }
+  const timeLabel = timeLabelAtIndex(store, cap, timeIndex)
 
   appendVisParams(pairs, cap, state, timeLabel, variable, store)
 

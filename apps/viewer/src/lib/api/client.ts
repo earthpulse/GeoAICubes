@@ -1,5 +1,6 @@
 import type { ZarrInventoryList, MapLayer, ZarrStoreInventory } from '../types/inventory.ts'
 import { buildTileUrlFromTemplate, templateExtension } from '../render/buildTileUrl.ts'
+import { timeDimNameFromCap, timeLabelAtIndex } from '../render/timeSelection.ts'
 
 export class ApiError extends Error {
   constructor(
@@ -81,18 +82,23 @@ export function resolveTileTemplate(apiBase: string, template: string): string {
  * Apply optional time selection via `sel=time=` (TiTiler contract).
  * Replaces an existing `sel=time=…` in the query when present.
  */
-export function withTimeSelection(resolvedUrl: string, timeLabel: string | null): string {
+export function withTimeSelection(
+  resolvedUrl: string,
+  timeLabel: string | null,
+  timeDim: string = 'time',
+): string {
   if (!timeLabel) {
     return resolvedUrl
   }
+  const prefix = `sel=${timeDim}=`
   const qIndex = resolvedUrl.indexOf('?')
   if (qIndex === -1) {
-    return `${resolvedUrl}?sel=time=${encodeURIComponent(timeLabel)}`
+    return `${resolvedUrl}?${prefix}${encodeURIComponent(timeLabel)}`
   }
   const base = resolvedUrl.slice(0, qIndex)
   const query = resolvedUrl.slice(qIndex + 1)
-  const parts = query.split('&').filter((p) => p && !p.startsWith('sel=time='))
-  parts.push(`sel=time=${encodeURIComponent(timeLabel)}`)
+  const parts = query.split('&').filter((p) => p && !p.startsWith(prefix) && !p.startsWith('sel=time='))
+  parts.push(`${prefix}${encodeURIComponent(timeLabel)}`)
   return `${base}?${parts.join('&')}`
 }
 
@@ -109,9 +115,10 @@ export function tileUrlForLayer(
       apiBase,
       templateExtension(layer.tileUrlTemplate, cap, layer.renderState),
     )
-    const values = layer.store.time?.values
-    if (values && values.length > layer.timeIndex) {
-      url = withTimeSelection(url, values[layer.timeIndex])
+    const lab = timeLabelAtIndex(layer.store, cap, layer.timeIndex)
+    const tDim = cap ? timeDimNameFromCap(cap) : 'time'
+    if (lab) {
+      url = withTimeSelection(url, lab, tDim ?? 'time')
     }
     return url
   }

@@ -1,0 +1,52 @@
+# S3/OVH overlay for the default stack: same API + viewer, reading Zarr from a remote
+# bucket instead of the bind-mounted data/ tree.
+#
+#   make cloud-up      # foreground, like `make up`
+#   make cloud-down    # stop it
+#
+# Why an overlay and not just `--env-file config/.env`: Compose's `environment:` map
+# beats any env file, and the base file hardcodes two values that make cloud mode
+# impossible.
+#
+#   1. `GEOAICUBES_DISCOVERY_MODE: filesystem` — inventory lists the local tree and never
+#      calls S3, so the API serves the wrong stores (or none at all).
+#   2. `GEOAICUBES_S3__ENDPOINT_URL: http://minio:9000` — the tiler would talk to the
+#      MinIO container instead of OVH.
+#
+# The credentials come from config/.env (gitignored) via `--env-file`, so nothing here
+# duplicates them and no secret reaches a tracked file. Every S3 variable uses the
+# `${X:?message}` form on purpose: the base file has MinIO defaults
+# (`geoaicubes/geoaicubes-dev-only`), and a silent fallback would turn a missing
+# credential into a confusing stream of 403s from OVH instead of one clear error.
+
+services:
+  minio:
+    # Cloud mode reads nothing from MinIO, and leaving it up would hold host ports
+    # 9000/9001 and make `make check-stack` report a healthy service this stack does
+    # not use. A service carrying a profile that is never activated is excluded from
+    # `up` entirely, which is the documented way to disable one from an override.
+    # Verified: `config --services` still lists it (that is expected), while the
+    # stack's published ports are only 8000 and 5173.
+    profiles:
+      - cloud-disabled-minio
+
+  api:
+    environment:
+      GEOAICUBES_DISCOVERY_MODE: s3
+      GEOAICUBES_S3__ENDPOINT_URL: ${GEOAICUBES_S3__ENDPOINT_URL:?config/.env needs GEOAICUBES_S3__ENDPOINT_URL}
+      GEOAICUBES_S3__BUCKET: ${GEOAICUBES_S3__BUCKET:?config/.env needs GEOAICUBES_S3__BUCKET}
+      GEOAICUBES_S3__PREFIX: ${GEOAICUBES_S3__PREFIX:?config/.env needs GEOAICUBES_S3__PREFIX}
+      GEOAICUBES_S3__ACCESS_KEY_ID: ${GEOAICUBES_S3__ACCESS_KEY_ID:?config/.env needs GEOAICUBES_S3__ACCESS_KEY_ID}
+      GEOAICUBES_S3__SECRET_ACCESS_KEY: ${GEOAICUBES_S3__SECRET_ACCESS_KEY:?config/.env needs GEOAICUBES_S3__SECRET_ACCESS_KEY}
+      GEOAICUBES_S3__REGION: ${GEOAICUBES_S3__REGION:-gra}
+      GEOAICUBES_S3__USE_SSL: ${GEOAICUBES_S3__USE_SSL:-true}
+    volumes: !override
+      # Only data/ is dropped. It is not merely unnecessary in cloud mode: while it is
+      # mounted, a discovery-mode mistake silently serves local tiles and looks like it
+      # works. src/ stays for `--reload`; catalog/ stays so the STAC routes resolve.
+      - ../src:/app/src:ro
+      - ../catalog:/app/catalog:ro
+    depends_on: !reset
+      # Nothing to wait for: MinIO is off (never-activated profile above), so the base
+      # file's `depends_on: minio` would either fail or wait on a service that is not
+      # part of this stack.

@@ -7,6 +7,7 @@ import logging
 import re
 import time
 from pathlib import Path
+from typing import Any
 from urllib.parse import quote
 
 import numpy as np
@@ -22,14 +23,15 @@ from geoaicubes.api.schemas.inventory import (
     ZarrStoreInventory,
 )
 from geoaicubes.config import StoreAccess, get_store_access_from_env
+from geoaicubes.io.inventory_cache import get_inventory_cache
+from geoaicubes.io.perf_inventory import (
+    build_store_performance_profile,
+    inventory_variables_with_perf,
+)
 from geoaicubes.io.render import (
     encode_query_pairs,
     infer_store_render_capabilities,
     titiler_query_from_defaults,
-)
-from geoaicubes.io.perf_inventory import (
-    build_store_performance_profile,
-    inventory_variables_with_perf,
 )
 from geoaicubes.io.s3 import get_s3_filesystem, zarr_mapper_for_uri
 
@@ -52,14 +54,36 @@ def list_zarr_inventory(
     access: StoreAccess | None = None,
     *,
     probe_reads: bool = False,
+    use_cache: bool = True,
 ) -> ZarrInventoryList:
+    """Enumerate every store, with a validated cache in front of the expensive part.
+
+    ``use_cache=False`` forces a rebuild (benchmarks, ``make inventory-export``).
+    See :mod:`geoaicubes.io.inventory_cache` for why the cache is validated rather
+    than merely time-expired: picking up new or rebuilt stores is a requirement.
+    """
     cfg = access or get_store_access_from_env()
     store_ids = discover_store_ids(cfg)
-    stores = [
-        introspect_store(store_id, cfg, probe_reads=probe_reads)
-        for store_id in store_ids
-    ]
-    return ZarrInventoryList(stores=stores, count=len(stores))
+
+    def build(ids: list[str]) -> ZarrInventoryList:
+        return ZarrInventoryList(
+            stores=[introspect_store(sid, cfg, probe_reads=probe_reads) for sid in ids],
+            count=len(ids),
+        )
+
+    if not use_cache or not inventory_cache_enabled():
+        return build(store_ids)
+
+    inventory, _from_cache = get_inventory_cache().get_or_build(
+        cfg, store_ids=store_ids, build=build, probe_reads=probe_reads
+    )
+    return inventory
+
+
+def inventory_cache_enabled() -> bool:
+    from geoaicubes.io.inventory_cache import cache_enabled_from_env
+
+    return cache_enabled_from_env()
 
 
 def discover_store_ids(access: StoreAccess) -> list[str]:
@@ -453,6 +477,12 @@ def _store_levels(store_id: str, access: StoreAccess) -> list[dict[str, object]]
     """Resolution levels available for a store, for inventory consumers.
 
     Empty for a store without a pyramid, which callers read as "serve L0 only".
+
+    Prefers the GeoZarr ``multiscales.layout``, which carries each level's absolute
+    ``spatial:transform`` in the root attributes: one metadata read, no level opened.
+    The group-scanning fallback opens every level to read its ``x`` step, which on a
+    remote store costs ~4 s per store (measured against OVH: 15.9 s of a ~20 s
+    inventory for four stores, versus one attribute read each).
     """
     from geoaicubes.io.levels import base_level, level_for_group
     from geoaicubes.io.store_cache import overview_groups
@@ -464,32 +494,65 @@ def _store_levels(store_id: str, access: StoreAccess) -> list[dict[str, object]]
     if not is_remote_target(target) and not Path(target).is_dir():
         return []
 
+    from_layout = _levels_from_layout(target)
+    if from_layout:
+        return [_level_row(lv) for lv in from_layout]
+
     out: list[dict[str, object]] = []
     try:
-        base = base_level(target)
-        out.append(
-            {
-                "name": base.name,
-                "group": base.group,
-                "resolution": base.resolution,
-                "factor": base.factor,
-            }
-        )
+        out.append(_level_row(base_level(target)))
         for group in overview_groups(target):
             level = level_for_group(target, group)
-            if level is None:
-                continue
-            out.append(
-                {
-                    "name": level.name,
-                    "group": level.group,
-                    "resolution": level.resolution,
-                    "factor": level.factor,
-                }
-            )
+            if level is not None:
+                out.append(_level_row(level))
     except Exception:
         return []
     return out
+
+
+def _levels_from_layout(target: str | Path) -> list[Any]:
+    """Levels straight from ``multiscales.layout``; ``[]`` when the store has none."""
+    from geoaicubes.io.levels import Level
+
+    try:
+        from geoaicubes.io.geozarr import load_layout
+
+        layout = load_layout(target)
+    except Exception:
+        return []
+    out: list[Any] = []
+    for entry in layout:
+        asset = str(entry.get("asset") or "")
+        affine = entry.get("spatial:transform")
+        if not asset or not isinstance(affine, list) or len(affine) < 6:
+            continue
+        try:
+            resolution = abs(float(affine[0]))
+        except (TypeError, ValueError):
+            continue
+        if resolution <= 0:
+            continue
+        is_root = entry.get("derived_from") is None
+        leaf = asset.rsplit("/", 1)[-1]
+        factor = int(leaf[1:]) if leaf.startswith("L") and leaf[1:].isdigit() else 1
+        out.append(
+            Level(
+                name="L0" if is_root else asset,
+                group=None if is_root else asset,
+                resolution=resolution,
+                factor=1 if is_root else factor,
+            )
+        )
+    return out
+
+
+def _level_row(level: Any) -> dict[str, object]:
+    return {
+        "name": level.name,
+        "group": level.group,
+        "resolution": level.resolution,
+        "factor": level.factor,
+    }
 
 
 def is_remote_target(target: str | Path) -> bool:

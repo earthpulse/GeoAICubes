@@ -47,6 +47,155 @@ make up-d         # API + UI + MinIO in Docker
 
 Compose: `deploy/docker-compose.yml` with env template `config/.env.example`.
 
+### Cloud stack: read the stores from a remote bucket
+
+`make cloud-up` runs the same API + viewer against S3 instead of `data/`. It uses
+`deploy/docker-compose.cloud.yml` plus the credentials in `config/.env`.
+
+```bash
+cp config/.env.example config/.env     # if you have not already
+# fill in the GEOAICUBES_S3__* block: endpoint, bucket, prefix, access key, secret
+make cloud-up        # foreground
+make cloud-up-d      # background
+make cloud-logs
+make cloud-down
+```
+
+Preflight (`scripts/check-cloud-env.sh`) fails with a specific message rather than
+starting a stack that cannot work:
+
+| Problem | What it says |
+|---|---|
+| `config/.env` missing | how to create it, and that it is gitignored |
+| Still `geoaicubes-dev-only` | which variables are placeholders |
+| Endpoint points at `localhost`/`minio` | that this is the MinIO container, not a remote bucket |
+
+Credential variables use `${X:?message}` in the overlay, so a missing key aborts
+`docker compose` by name rather than falling through to the base file's MinIO defaults
+and producing a stream of 403s. A consequence worth knowing: **any** compose command
+that includes the overlay fails without credentials, so `cloud-down` deliberately runs
+`docker compose -p geoaicubes-cloud down --remove-orphans` with no overlay and no env
+file. Teardown has to work when the config is broken — that is when it is needed.
+
+MinIO is disabled in this stack via a never-activated profile, so it does not hold
+`:9000`/`:9001`. Only `api` and `ui` start, publishing `:8000` and `:5173`.
+
+**Point it at `optimised`, not `updated`.** Measured against `s3.gra.perf.cloud.ovh.net`
+for one z13 `orto` tile:
+
+| Prefix | Overview level | Tile latency |
+|---|---|---:|
+| `updated` | none (base 0.25 m) | **56 091 ms** |
+| `optimised` | `overviews/L64` | **1 378 ms** |
+
+`updated` has no pyramids, so every tile reprojects full resolution over the network —
+40× slower, and the API holds a worker thread for the whole minute. Both prefixes exist
+in the bucket; `updated` is there as the D1.3 baseline, not as something to browse.
+`check-cloud-env.sh` prints this warning when the prefix is `updated`.
+
+Expected timings against OVH with `optimised` (measured, one process):
+
+| | Cold | Notes |
+|---|---:|---|
+| `/api/v1/inventory/zarr` | ~7.5 s | was 42.6 s before inventory stopped opening every overview |
+| first tile | ~1.4–1.7 s | store open + pyramid level read over the network |
+| repeat tile | ~2 ms | tile cache |
+
+The inventory is the slow part, not the tiles: it opens all four stores to read their
+metadata. That is a fixed startup cost, and the viewer tolerates it (120 s timeout).
+
+The stack uses `--project-name geoaicubes-cloud`, so it does not replace a running
+`make up` stack's containers. It does share host ports `:8000`/`:5173`, so the port
+check refuses to start while another stack holds them — stop that one first.
+
+### Inventory cache
+
+`GET /api/v1/inventory/zarr` opens every store to read its metadata, and the viewer
+calls it on **every page reload**:
+
+| Backend | Cold | Cached |
+|---|---:|---:|
+| filesystem | 244 ms | **2.9 ms** |
+| S3 / OVH | ~7 500 ms | **~3 ms** |
+
+A plain TTL would break "pick up new data", so the cache is **validated**, not merely
+expired:
+
+1. Store discovery always runs (one `iterdir` / LIST).
+2. If the set of store ids changed → rebuild.
+3. Otherwise compare a version token per store: `mtime`+size of `zarr.json` locally, or
+   S3 `ETag`+size. Both change when `optimise` re-consolidates metadata, which it writes
+   last.
+4. Only a changed token rebuilds.
+
+Verified cases (TTL forced to 0 so validation runs every call):
+
+| Scenario | Behaviour |
+|---|---|
+| unchanged | 1 ms, no rebuild |
+| `zarr.json` touched | rebuild |
+| store added | rebuild, new store visible |
+| store removed | rebuild |
+
+`GEOAICUBES_INVENTORY_CACHE__TTL_S` (default 30) bounds how often validation runs at all,
+so a burst of reloads is free. `?refresh=true` forces a rebuild; `make inventory-export`
+does that automatically, because a snapshot must not be stale.
+
+**With multiple workers** the memory cache is per process, so without help each worker
+rebuilds once — measured against 4 workers: `254, 8, 7, 7, 253, 243, 9, 7 ms`. The built
+inventory is therefore also written to a small JSON file
+(`GEOAICUBES_INVENTORY_CACHE__DIR`, default `<tmp>/geoaicubes`), which a cold worker reads
+and **validates with the same token** before using. Same run afterwards:
+`255, 10, 7, 8, 22, 26, 9, 8 ms` — no 250 ms spikes. The disk copy can only save work; it
+cannot serve data that no longer matches the stores.
+
+The per-store detail endpoint (`/inventory/zarr/{id}`) is served from the warm entry. It
+used to reopen the store with `probe_reads=True` on every call, which the viewer did once
+per store at startup.
+
+### API workers
+
+Tile rendering is CPU-bound (130–240 ms per 512 px tile) and a fitted viewport needs
+15–40 tiles, so one worker serialises the first paint. Measured, 15-tile cold viewport,
+6 parallel connections (48-core host):
+
+| Workers | Cold viewport | Steady median |
+|---:|---:|---:|
+| 1 | 3208 ms | 3184 ms |
+| 4 | 1813 ms | 1357 ms |
+| **8** | 680–1465 ms | **920–954 ms** |
+| 16 | 1090–1148 ms | 726–1319 ms |
+
+**The curve flattens at 8 and 16 is no better.** Beyond 8 the wall clock is limited by
+request concurrency rather than core count, so more processes buy nothing. Reproduce on
+the deployment hardware — core count changes where it saturates:
+
+```bash
+.venv/bin/python scripts/bench_workers.py 8200 8 3
+```
+
+`scripts/bench_workers.py` derives tile coordinates from the store's real extent and
+rejects any round containing a non-200 or a suspiciously small body. Both guards exist
+because a first attempt with hardcoded coordinates returned nothing but 404s, which
+"finished" in 720 ms and looked like excellent scaling.
+
+`GEOAICUBES_API_WORKERS` ships as **8** in `config/.env.example` and Compose. The
+*code* default is 1: an unconfigured `geoaicubes.api.main` (a test, a script) serves a
+single process rather than forking eight. Two constraints, both enforced rather than left
+to fail silently:
+
+- **Uvicorn ignores `--workers` when `--reload` is on.** `geoaicubes.api.main` raises
+  instead of appearing to honour the setting, which is why Compose runs
+  `python -m geoaicubes.api.main` rather than the `uvicorn` CLI.
+- **The tile cache is per process.** Memory is `workers × GEOAICUBES_TILE_CACHE__MB` =
+  8 × 512 MiB ≈ **4 GiB**, and each worker warms independently, so a tile is rendered
+  once per worker before it is cached everywhere. That is a cost, not a correctness
+  problem. On a 2-vCPU demo VM, 2–4 workers captures most of the gain for a quarter of
+  the memory.
+
+`make api` uses reload + 1 worker; `make api-workers` (or `WORKERS=8 make api-workers`)
+runs a multi-worker server for measuring first paint.
+
 ### Viewer says "API unreachable" but the API logs look healthy
 
 These are two different network namespaces, and the logs cannot tell them apart:

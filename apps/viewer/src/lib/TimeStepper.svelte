@@ -1,24 +1,50 @@
 <script>
+  import {
+    datetimeLabelsFromStore,
+    timeLabelAtIndex,
+    validTimeAxisIndices,
+  } from './render/timeSelection.ts'
+
   /** @type {{ store: import('./types/inventory.ts').ZarrStoreInventory, timeIndex: number, onChange: (index: number) => void }} */
   let { store, timeIndex, onChange } = $props()
 
   const time = $derived(store.time)
+  const axisIndices = $derived(validTimeAxisIndices(store))
   const show = $derived(
     time != null &&
       (time.count ?? 0) > 1 &&
-      ((time.values?.length ?? 0) > 1 || (time.count ?? 0) > 1),
+      ((time.values?.length ?? 0) > 1 || (time.count ?? 0) > 1 || axisIndices.length > 1),
   )
 
-  const maxIndex = $derived(Math.max(0, (time?.count ?? time?.values?.length ?? 1) - 1))
+  const stepPos = $derived.by(() => {
+    const pos = axisIndices.indexOf(timeIndex)
+    if (pos >= 0) {
+      return pos
+    }
+    return 0
+  })
+
+  const maxStepPos = $derived(Math.max(0, axisIndices.length - 1))
 
   const label = $derived.by(() => {
-    const values = time?.values
-    if (values && values[timeIndex]) {
-      return values[timeIndex]
+    const cap = Object.values(store.render_capabilities ?? {})[0]
+    const fromAxis = timeLabelAtIndex(store, cap, timeIndex)
+    if (fromAxis) {
+      return fromAxis
     }
-    const count = time?.count ?? time?.values?.length ?? 1
-    return `Step ${timeIndex + 1} / ${count}`
+    const labels = datetimeLabelsFromStore(store)
+    if (labels && labels[timeIndex]) {
+      return labels[timeIndex]
+    }
+    return `Step ${stepPos + 1} / ${axisIndices.length}`
   })
+
+  function setStepPos(pos) {
+    const idx = axisIndices[Math.min(maxStepPos, Math.max(0, pos))]
+    if (idx !== undefined) {
+      onChange(idx)
+    }
+  }
 </script>
 
 {#if show && time}
@@ -27,8 +53,8 @@
     <div class="controls">
       <button
         type="button"
-        disabled={timeIndex <= 0}
-        onclick={() => onChange(Math.max(0, timeIndex - 1))}
+        disabled={stepPos <= 0}
+        onclick={() => setStepPos(stepPos - 1)}
         aria-label="Previous time step"
       >
         ‹
@@ -36,14 +62,14 @@
       <input
         type="range"
         min="0"
-        max={maxIndex}
-        value={timeIndex}
-        oninput={(e) => onChange(Number(e.currentTarget.value))}
+        max={maxStepPos}
+        value={stepPos}
+        oninput={(e) => setStepPos(Number(e.currentTarget.value))}
       />
       <button
         type="button"
-        disabled={timeIndex >= maxIndex}
-        onclick={() => onChange(Math.min(maxIndex, timeIndex + 1))}
+        disabled={stepPos >= maxStepPos}
+        onclick={() => setStepPos(stepPos + 1)}
         aria-label="Next time step"
       >
         ›
