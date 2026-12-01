@@ -17,7 +17,7 @@ RUN_WITH_ENV = set -a && . $(COMPOSE_ENV_FILE) && set +a
 
 RUFF_PATHS := src tests
 
-.PHONY: help check check-notebooks test api ui build up up-d down logs minio-up minio-down compare-up compare-down compare-logs-updated compare-logs-optimised inventory-export stac-build stac-inspect stac-validate perf-env perf-manifest perf-baseline-local perf-baseline-s3 perf-baseline-full perf-compare perf-viz perf-ai perf-ndvi perf-viz-s3 perf-ai-s3 perf-ndvi-s3
+.PHONY: help check check-notebooks test api ui build up up-d down logs minio-up minio-down compare-up compare-down compare-logs-updated compare-logs-optimised inventory-export stac-build stac-inspect stac-validate stac-validate-api perf-env perf-manifest perf-baseline-local perf-baseline-s3 perf-baseline-full perf-compare perf-viz perf-ai perf-ndvi perf-viz-s3 perf-ai-s3 perf-ndvi-s3
 
 INVENTORY_EXPORT := config/inventory-export.json
 
@@ -40,6 +40,7 @@ help:
 	@echo "  make stac-build        Build the static STAC catalog under catalog/"
 	@echo "  make stac-inspect      STORE=data/... print what a store yields (no writes)"
 	@echo "  make stac-validate     Validate catalog/ with stac-valid"
+	@echo "  make stac-validate-api Validate the running STAC API (Core + Collections)"
 	@echo "  make down              docker compose down ($(COMPOSE_FILE))"
 	@echo "  make compare-up        two stacks: optimised (:5173) vs updated (:5174)"
 	@echo "  make compare-down      stop both compare stacks"
@@ -125,6 +126,14 @@ stac-inspect:
 
 stac-validate:
 	$(RUN_WITH_ENV) && uv run --with stac-valid --with rpds-py geoaicubes stac validate
+
+# STAC API conformance (Core + Collections) against a running API. Requires `make api`.
+# Uses the reference validator from radiantearth, not our own assertions.
+STAC_API_URL ?= http://localhost:8000/api/v1/stac
+stac-validate-api:
+	uv run --with stac-api-validator --with rpds-py stac-api-validator \
+		--root-url $(STAC_API_URL) --conformance core --conformance collections \
+		--collection geoaicubes-demo
 
 # D1.3 baseline (see references/geodatacubes-performance-review.md, I0-I3).
 # Runs land in runs/ (gitignored); reader axis is never averaged across.

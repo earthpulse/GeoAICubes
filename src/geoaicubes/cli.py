@@ -594,6 +594,7 @@ def stac_build(
     """
     from geoaicubes.config import (
         data_base_url_from_env,
+        data_s3_uri_for_env,
         load_local_data_from_env,
         stac_base_url_from_env,
         stac_root_from_env,
@@ -606,17 +607,24 @@ def stac_build(
         typer.secho(f"Zarr root missing: {zarr_root}", err=True)
         raise typer.Exit(code=2)
 
+    # An explicit --base-url wins over the environment; otherwise stay relative, so the
+    # committed catalog is valid on whatever host serves it.
+    resolved_base = base_url or stac_base_url_from_env()
     catalog = CatalogSpec(
         id="geoaicubes",
         title="GeoAICubes",
         description="EarthPulse GeoAICubes demo cubes (ICGC).",
-        base_url=base_url or stac_base_url_from_env(),
+        base_url=resolved_base,
         data_base_url=data_base_url or data_base_url_from_env(),
-        tiles_base_url=(
-            f"{(base_url or stac_base_url_from_env()).split('/api/')[0]}"
-            "/tiles/zarr/tiles"
-        ),
+        s3_uri_for=data_s3_uri_for_env,
     )
+    if resolved_base:
+        typer.echo(f"absolute links from {resolved_base}")
+    else:
+        typer.echo(
+            "relative links: the catalog works on any host that serves it. "
+            "Set --base-url / GEOAICUBES_STAC__BASE_URL to pin one."
+        )
 
     specs = _stores_from_root(zarr_root, store)
     if not specs:

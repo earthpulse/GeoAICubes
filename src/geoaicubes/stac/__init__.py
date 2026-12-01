@@ -17,6 +17,7 @@ from geoaicubes.stac.build import (
     build_catalog,
     build_collection,
     build_item,
+    link_context,
     write_json,
 )
 from geoaicubes.stac.describe import (
@@ -65,11 +66,36 @@ def store_href(base: str, store: Path | str, *, prefix: str | None = None) -> st
     return f"{base.rstrip('/')}/{leaf}/"
 
 
+def store_asset_href(
+    store: Path | str,
+    *,
+    data_base_url: str | None,
+    prefix: str | None = None,
+    s3_uri: str | None = None,
+) -> str:
+    """``href`` for one Zarr asset.
+
+    An HTTP URL when the tree is served; otherwise the ``s3://`` URI, because a Zarr
+    store is a directory of objects and has no honest relative form. A bare relative
+    path would look like a file that does not exist.
+    """
+    if data_base_url:
+        return store_href(data_base_url, store, prefix=prefix)
+    if s3_uri:
+        return s3_uri
+    msg = (
+        f"no way to address {Path(store).name}: set GEOAICUBES_STAC__DATA_BASE_URL "
+        "(an HTTP prefix) or GEOAICUBES_S3__* (for an s3:// URI)."
+    )
+    raise StacError(msg)
+
+
 def describe_store(
     spec: StoreSpec,
     *,
-    data_base_url: str,
+    data_base_url: str | None,
     prefix: str | None = None,
+    s3_uri: str | None = None,
 ) -> ItemDescription:
     """Read every inferable field from one store.
 
@@ -113,7 +139,9 @@ def describe_store(
         bands=bands,
         dimensions=dims,
         variable_dims=order,
-        store_href=store_href(data_base_url, path, prefix=prefix),
+        store_href=store_asset_href(
+            path, data_base_url=data_base_url, prefix=prefix, s3_uri=s3_uri
+        ),
     )
 
 
@@ -133,9 +161,11 @@ def build_catalog_tree(
     silently missing a store is worse than a failed build.
     """
     root = Path(output)
-    base = catalog.base_url.rstrip("/")
-    root_href = f"{base}/catalog.json"
-    collection_href = f"{base}/collection.json"
+    links = link_context(
+        base_url=catalog.base_url,
+        tiles_base_url=catalog.tiles_base_url,
+        data_base_url=catalog.data_base_url,
+    )
 
     descriptions: list[ItemDescription] = []
     result = CatalogResult(
@@ -147,7 +177,12 @@ def build_catalog_tree(
         try:
             descriptions.append(
                 describe_store(
-                    spec, data_base_url=catalog.data_base_url, prefix=data_prefix
+                    spec,
+                    data_base_url=links.data_href or None,
+                    prefix=data_prefix,
+                    s3_uri=catalog.s3_uri_for(Path(spec.path).name)
+                    if catalog.s3_uri_for
+                    else None,
                 )
             )
         except (StacError, FileNotFoundError, KeyError) as exc:
@@ -162,20 +197,16 @@ def build_catalog_tree(
 
     items: list[dict[str, Any]] = []
     for described in descriptions:
-        item_href = f"{base}/items/{described.spec.id}.json"
         item = build_item(
             described.grid,
             described.spec,
             described.bands,
             described.dimensions,
             variable=described.spec.variable,
+            links=links,
+            store_href=described.store_href,
             variable_dims=described.variable_dims,
             collection_id=catalog.collection_id,
-            item_href=item_href,
-            store_href=described.store_href,
-            collection_href=collection_href,
-            root_href=root_href,
-            tiles_base=catalog.tiles_base_url,
         )
         items.append(item)
         result.items[described.spec.id] = write_json(
@@ -185,18 +216,13 @@ def build_catalog_tree(
     collection = build_collection(
         catalog,
         items,
-        item_links=[f"{base}/items/{item['id']}.json" for item in items],
-        collection_href=collection_href,
-        root_href=root_href,
+        links=links,
+        item_ids=[item["id"] for item in items],
     )
     write_json(result.collection, collection)
     write_json(
         result.catalog,
-        build_catalog(
-            catalog,
-            root_href=root_href,
-            collection_href=collection_href,
-        ),
+        build_catalog(catalog, links=links),
     )
     logger.info("wrote %d item(s) under %s", len(items), root)
     return result

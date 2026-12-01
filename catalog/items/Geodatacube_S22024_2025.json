@@ -189,7 +189,7 @@
   },
   "assets": {
     "data": {
-      "href": "http://localhost:8000/data/optimised/Geodatacube_S22024_2025.zarr/",
+      "href": "/data/Geodatacube_S22024_2025.zarr/",
       "type": "application/vnd.zarr; version=3",
       "title": "Optimised Zarr (GeoZarr multiscales)",
       "roles": [
@@ -339,27 +339,27 @@
   "links": [
     {
       "rel": "self",
-      "href": "http://localhost:8000/api/v1/stac/items/Geodatacube_S22024_2025.json",
+      "href": "items/Geodatacube_S22024_2025.json",
       "type": "application/geo+json"
     },
     {
       "rel": "root",
-      "href": "http://localhost:8000/api/v1/stac/catalog.json",
+      "href": "catalog.json",
       "type": "application/json"
     },
     {
       "rel": "parent",
-      "href": "http://localhost:8000/api/v1/stac/collection.json",
+      "href": "collection.json",
       "type": "application/json"
     },
     {
       "rel": "collection",
-      "href": "http://localhost:8000/api/v1/stac/collection.json",
+      "href": "collection.json",
       "type": "application/json"
     },
     {
       "rel": "xyz",
-      "href": "http://localhost:8000/tiles/zarr/tiles/WebMercatorQuad/{z}/{x}/{y}.png?url=http%3A%2F%2Flocalhost%3A8000%2Fdata%2Foptimised%2FGeodatacube_S22024_2025.zarr%2F&variable=data&sel=bands=B04&sel=bands=B03&sel=bands=B02&sel=time=2024-01-01T00:00:00Z&bidx=1&bidx=2&bidx=3&rescale=1,1560&rescale=1,1350&rescale=1,1274&coord_crs=EPSG%3A32631&auto_level=true",
+      "href": "/tiles/zarr/tiles/WebMercatorQuad/{z}/{x}/{y}.png?url=Geodatacube_S22024_2025.zarr&variable=data&sel=bands=B04&sel=bands=B03&sel=bands=B02&sel=time=2024-01-01T00:00:00Z&bidx=1&bidx=2&bidx=3&rescale=1,1560&rescale=1,1350&rescale=1,1274&coord_crs=EPSG%3A32631&auto_level=true",
       "type": "image/png",
       "title": "TiTiler XYZ (auto level)",
       "render": "visual"

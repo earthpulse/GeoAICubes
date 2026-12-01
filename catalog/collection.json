@@ -35,37 +35,37 @@
   "links": [
     {
       "rel": "self",
-      "href": "http://localhost:8000/api/v1/stac/collection.json",
+      "href": "collection.json",
       "type": "application/json"
     },
     {
       "rel": "root",
-      "href": "http://localhost:8000/api/v1/stac/catalog.json",
+      "href": "catalog.json",
       "type": "application/json"
     },
     {
       "rel": "parent",
-      "href": "http://localhost:8000/api/v1/stac/catalog.json",
+      "href": "catalog.json",
       "type": "application/json"
     },
     {
       "rel": "item",
-      "href": "http://localhost:8000/api/v1/stac/items/GeoDataCube_cobertes-sol-v1r0-2023.json",
+      "href": "items/GeoDataCube_cobertes-sol-v1r0-2023.json",
       "type": "application/geo+json"
     },
     {
       "rel": "item",
-      "href": "http://localhost:8000/api/v1/stac/items/Geodatacube_S22024_2025.json",
+      "href": "items/Geodatacube_S22024_2025.json",
       "type": "application/geo+json"
     },
     {
       "rel": "item",
-      "href": "http://localhost:8000/api/v1/stac/items/Geodatacube_nDSM_2024_2025.json",
+      "href": "items/Geodatacube_nDSM_2024_2025.json",
       "type": "application/geo+json"
     },
     {
       "rel": "item",
-      "href": "http://localhost:8000/api/v1/stac/items/Geodatacube_orto_2024_2025.json",
+      "href": "items/Geodatacube_orto_2024_2025.json",
       "type": "application/geo+json"
     }
   ]

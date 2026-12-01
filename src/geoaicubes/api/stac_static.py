@@ -18,7 +18,7 @@ from pathlib import Path
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 
-from geoaicubes.config import stac_root_from_env
+from geoaicubes.config import DATA_MOUNT_PATH, stac_root_from_env
 
 logger = logging.getLogger(__name__)
 
@@ -49,14 +49,24 @@ class StacStaticFiles(StaticFiles):
             raise
 
 
-def mount_stac(app: FastAPI, root: Path | None = None) -> bool:
+def mount_stac(
+    app: FastAPI,
+    root: Path | None = None,
+    *,
+    files: object | None = None,
+    serve_api: bool = True,
+) -> bool:
     """Mount the catalog at :data:`STAC_MOUNT` if it exists.
 
     Returns whether it was mounted. A repo without a built catalog must still start -
     the API is useful without it, and failing at import time would make every test and
     container depend on having run ``stac build`` first.
+
+    ``serve_api`` reflects whether the interactive STAC API is registered: with it, the
+    mount must not serve an index for the root path, because the landing page route owns
+    ``/api/v1/stac`` and a silent 404 from here would mask a routing mistake.
     """
-    directory = root or stac_root_from_env()
+    directory = root or (files.root if files is not None else stac_root_from_env())
     if not (directory / "catalog.json").is_file():
         logger.info(
             "no STAC catalog at %s; run `geoaicubes stac build` to create one",
@@ -72,4 +82,41 @@ def mount_stac(app: FastAPI, root: Path | None = None) -> bool:
     return True
 
 
-__all__ = ["STAC_MOUNT", "mount_stac"]
+def mount_data(app: FastAPI, root: Path | None = None) -> bool:
+    """Serve the Zarr tree read-only at :data:`DATA_MOUNT_PATH`.
+
+    STAC assets need a resolvable URL, and a Zarr store is a directory tree, so there
+    is no single-file form a relative link could point at. Serving the tree is what
+    makes ``assets[].href`` followable by ``xr.open_zarr`` and by clients that read
+    Zarr over HTTP - while keeping the catalog itself free of host-specific URLs.
+
+    Off unless ``GEOAICUBES_STAC__SERVE_DATA`` is true, because exposing the whole demo
+    tree over HTTP is a deployment decision, not a safe default.
+    """
+    import os
+
+    if os.environ.get("GEOAICUBES_STAC__SERVE_DATA", "").strip().lower() not in {
+        "1",
+        "true",
+        "yes",
+    }:
+        return False
+
+    from geoaicubes.config import load_local_data_from_env
+
+    directory = root or load_local_data_from_env().local_zarr_root()
+    if not directory.is_dir():
+        logger.warning(
+            "Zarr root missing, not serving %s: %s", DATA_MOUNT_PATH, directory
+        )
+        return False
+    app.mount(
+        DATA_MOUNT_PATH,
+        StacStaticFiles(directory=directory, html=False),
+        name="zarr-data",
+    )
+    logger.info("Zarr tree mounted read-only at %s from %s", DATA_MOUNT_PATH, directory)
+    return True
+
+
+__all__ = ["DATA_MOUNT_PATH", "STAC_MOUNT", "mount_data", "mount_stac"]

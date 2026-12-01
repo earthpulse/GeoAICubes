@@ -7,17 +7,17 @@
   "links": [
     {
       "rel": "self",
-      "href": "http://localhost:8000/api/v1/stac/catalog.json",
+      "href": "catalog.json",
       "type": "application/json"
     },
     {
       "rel": "root",
-      "href": "http://localhost:8000/api/v1/stac/catalog.json",
+      "href": "catalog.json",
       "type": "application/json"
     },
     {
       "rel": "child",
-      "href": "http://localhost:8000/api/v1/stac/collection.json",
+      "href": "collection.json",
       "type": "application/json",
       "title": "GeoAICubes"
     }

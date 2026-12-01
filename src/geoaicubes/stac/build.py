@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import logging
 from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 from urllib.parse import quote
@@ -70,6 +71,81 @@ def _centroid(geometry: Mapping[str, Any]) -> dict[str, float]:
     }
 
 
+# --------------------------------------------------------------------------- links
+
+
+@dataclass(frozen=True)
+class LinkContext:
+    """How to write every URL in the catalog.
+
+    Two rules, and they are not the same rule:
+
+    * **Documents** (``self``/``root``/``child``/``item`` links, asset hrefs) may be
+      relative. ``stac-js`` resolves them against the document's own URL, and STAC
+      Browser derives ``catalogUrl`` from the root link, so relative paths make one
+      committed artefact correct on localhost, staging and production alike.
+    * The ``xyz`` web-map link is handed to OpenLayers **as written** - STAC Browser
+      never absolutises it - so it has to be absolute, or same-origin and root-relative.
+
+    ``origin`` empty means relative documents. ``tiles_origin`` may then be ``""`` to
+    emit root-relative tile URLs, which work whenever the browser, the catalog and the
+    tiler share a host - the normal case for the API-served catalog.
+    """
+
+    origin: str = ""
+    stac_path: str = "/api/v1/stac"
+    tiles_origin: str = ""
+    tiles_path: str = "/tiles/zarr/tiles"
+    data_href: str = ""
+
+    @property
+    def absolute(self) -> bool:
+        return bool(self.origin)
+
+    def document(self, path: str) -> str:
+        """URL of a catalog document, e.g. ``items/x.json``."""
+        leaf = path.lstrip("/")
+        return f"{self.origin}{self.stac_path}/{leaf}" if self.absolute else leaf
+
+    def tiles(self) -> str:
+        return f"{self.tiles_origin}{self.tiles_path}"
+
+
+def link_context(
+    *,
+    base_url: str | None = None,
+    tiles_base_url: str | None = None,
+    data_base_url: str | None = None,
+) -> LinkContext:
+    """Derive a :class:`LinkContext` from the configured public URLs.
+
+    ``base_url`` is the public catalog URL *including* ``/api/v1/stac``. When it is
+    ``None`` the catalog is host-relative and ``tiles_base_url``/``data_base_url`` are
+    expected to be root-relative prefixes (or a full URL, for a separately hosted
+    tiler or published cubes).
+    """
+    if base_url:
+        origin = base_url.rstrip("/").removesuffix("/api/v1/stac")
+        default_tiles = f"{origin}/tiles/zarr/tiles"
+        default_data = f"{origin}/data"
+        return LinkContext(
+            origin=origin,
+            tiles_origin=""
+            if (tiles_base_url or default_tiles).startswith("/")
+            else origin,
+            tiles_path=(tiles_base_url or default_tiles)
+            .removeprefix(origin)
+            .rstrip("/"),
+            data_href=data_base_url or default_data,
+        )
+    return LinkContext(
+        origin="",
+        tiles_origin="",
+        tiles_path=(tiles_base_url or "/tiles/zarr/tiles").rstrip("/"),
+        data_href=data_base_url or "",
+    )
+
+
 # --------------------------------------------------------------------------- tiles
 
 
@@ -77,7 +153,7 @@ def tile_link(
     grid: Grid,
     *,
     tiles_base: str,
-    store_href: str,
+    store_id: str,
     spec: StoreSpec,
     bands: Sequence[BandInfo],
     selected: Sequence[BandInfo],
@@ -93,8 +169,13 @@ def tile_link(
     ``{z}/{x}/{y}`` template directly, while client-side GeoZarr rendering of these
     stores is still affected by the base-level naming issue in ``io.geozarr``.
     ``auto_level=true`` lets the API pick the pyramid level from the zoom.
+
+    ``url=`` carries the **store id**, not an absolute URL. The tiler resolves it
+    server-side against whatever storage it is configured with, so the same template
+    works on localhost, on a public deployment and against an object store - and the
+    published catalog does not advertise where the bytes physically live.
     """
-    if not selected:
+    if not selected or not store_id:
         return None
     labelled = any(b.label for b in bands)
     dim = "bands" if labelled else None
@@ -126,7 +207,7 @@ def tile_link(
 
     href = (
         f"{tiles_base.rstrip('/')}/{TILE_MATRIX_SET}/{{z}}/{{x}}/{{y}}.png"
-        f"?url={quote(store_href, safe='')}"
+        f"?url={quote(store_id, safe='')}"
         f"&variable={quote(spec.variable, safe='')}"
         f"{''.join(parts)}{bidx}{rescale}"
         f"&coord_crs={quote(grid.crs, safe='')}&auto_level=true"
@@ -335,14 +416,11 @@ def build_item(
     dims: Mapping[str, Mapping[str, Any]],
     *,
     variable: str,
+    links: LinkContext,
+    store_href: str,
     variable_dims: Sequence[str] | None = None,
     collection_id: str,
-    item_href: str,
-    store_href: str,
-    collection_href: str,
-    root_href: str,
     geometry: Mapping[str, Any] | None = None,
-    tiles_base: str | None = None,
     extra_extensions: Sequence[str] = (),
 ) -> dict[str, Any]:
     geom = dict(geometry) if geometry else footprint(grid)
@@ -400,37 +478,50 @@ def build_item(
         extensions.add(EXT["eo"])
     if spec.classes:
         extensions.add(EXT["cls"])
-    if tiles_base:
-        extensions.add(EXT["wml"])
-
-    links = [
-        {"rel": "self", "href": item_href, "type": "application/geo+json"},
-        {"rel": "root", "href": root_href, "type": "application/json"},
-        {"rel": "parent", "href": collection_href, "type": "application/json"},
-        {"rel": "collection", "href": collection_href, "type": "application/json"},
-    ]
-    if tiles_base:
-        link = tile_link(
-            grid,
-            tiles_base=tiles_base,
-            store_href=store_href,
-            spec=spec,
-            bands=bands,
-            selected=selection,
-            time_value=tile_time,
-            has_time=any(d.get("type") == "temporal" for d in dims.values()),
-            render_id="visual" if render else None,
-        )
-        if link:
-            links.append(link)
-            extensions.add(EXT["wml"])
-    links.extend(spec.links)
 
     asset = build_asset(grid, spec, bands, store_href=store_href)
     if render:
         # The same block on the asset, minus ``assets``: at asset level the render
         # applies to that asset and naming it again is a validation error.
         asset["renders"] = {"visual": dict(render)}
+
+    item_links = [
+        {
+            "rel": "self",
+            "href": links.document(f"items/{spec.id}.json"),
+            "type": "application/geo+json",
+        },
+        {
+            "rel": "root",
+            "href": links.document("catalog.json"),
+            "type": "application/json",
+        },
+        {
+            "rel": "parent",
+            "href": links.document("collection.json"),
+            "type": "application/json",
+        },
+        {
+            "rel": "collection",
+            "href": links.document("collection.json"),
+            "type": "application/json",
+        },
+    ]
+    tile = tile_link(
+        grid,
+        tiles_base=links.tiles(),
+        store_id=spec.id if spec.id.endswith(".zarr") else f"{spec.id}.zarr",
+        spec=spec,
+        bands=bands,
+        selected=selection,
+        time_value=tile_time,
+        has_time=any(d.get("type") == "temporal" for d in dims.values()),
+        render_id="visual" if render else None,
+    )
+    if tile:
+        item_links.append(tile)
+        extensions.add(EXT["wml"])
+    item_links.extend(spec.links)
 
     return {
         "type": "Feature",
@@ -445,7 +536,7 @@ def build_item(
             k: v for k, v in props.items() if v is not None or k == "datetime"
         },
         "assets": {spec.asset_key: asset},
-        "links": links,
+        "links": item_links,
     }
 
 
@@ -456,9 +547,8 @@ def build_collection(
     catalog: CatalogSpec,
     items: Sequence[Mapping[str, Any]],
     *,
-    item_links: Sequence[str],
-    collection_href: str,
-    root_href: str,
+    links: LinkContext,
+    item_ids: Sequence[str],
 ) -> dict[str, Any]:
     if not items:
         msg = "a collection needs at least one item"
@@ -509,12 +599,28 @@ def build_collection(
         },
         **({"summaries": summaries} if summaries else {}),
         "links": [
-            {"rel": "self", "href": collection_href, "type": "application/json"},
-            {"rel": "root", "href": root_href, "type": "application/json"},
-            {"rel": "parent", "href": root_href, "type": "application/json"},
+            {
+                "rel": "self",
+                "href": links.document("collection.json"),
+                "type": "application/json",
+            },
+            {
+                "rel": "root",
+                "href": links.document("catalog.json"),
+                "type": "application/json",
+            },
+            {
+                "rel": "parent",
+                "href": links.document("catalog.json"),
+                "type": "application/json",
+            },
             *(
-                {"rel": "item", "href": href, "type": "application/geo+json"}
-                for href in item_links
+                {
+                    "rel": "item",
+                    "href": links.document(f"items/{item_id}.json"),
+                    "type": "application/geo+json",
+                }
+                for item_id in item_ids
             ),
         ],
     }
@@ -523,8 +629,7 @@ def build_collection(
 def build_catalog(
     catalog: CatalogSpec,
     *,
-    root_href: str,
-    collection_href: str,
+    links: LinkContext,
     collection_title: str | None = None,
 ) -> dict[str, Any]:
     """Root Catalog. No ``conformsTo``: that key is what marks a STAC API."""
@@ -535,11 +640,19 @@ def build_catalog(
         "title": catalog.title,
         "description": catalog.description,
         "links": [
-            {"rel": "self", "href": root_href, "type": "application/json"},
-            {"rel": "root", "href": root_href, "type": "application/json"},
+            {
+                "rel": "self",
+                "href": links.document("catalog.json"),
+                "type": "application/json",
+            },
+            {
+                "rel": "root",
+                "href": links.document("catalog.json"),
+                "type": "application/json",
+            },
             {
                 "rel": "child",
-                "href": collection_href,
+                "href": links.document("collection.json"),
                 "type": "application/json",
                 "title": collection_title or catalog.collection_title or catalog.title,
             },

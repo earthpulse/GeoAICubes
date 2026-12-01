@@ -85,14 +85,21 @@ def tile_group_for(
 
 @attr.s(auto_attribs=True)
 class LevelAwareReader(Reader):
-    """Reader whose ``group`` may be pre-resolved by :func:`level_reader_params`.
+    """Reader that accepts a bare store id and may pre-resolve the level group.
 
-    Selection itself happens in the reader dependency, not here: that dependency runs
-    before the reader is constructed and can see the request's zoom, which is the only
-    place the information exists. The class is kept as a distinct type so the wiring is
-    visible and testable (``build_tiler().reader is LevelAwareReader``); it adds no
-    behaviour of its own.
+    ``src_path`` reaches the reader from titiler's ``path_dependency``, which this app
+    does not override, so it is still the raw ``?url=`` value - normalised here via
+    :func:`resolve_tile_target`. Doing it in the reader rather than only in the
+    dependency is what keeps ``/info`` and ``/tilejson.json`` working too, since those
+    routes call the reader without a zoom.
+
+    Level selection itself happens in the dependency, which is the only place the
+    request's zoom is visible.
     """
+
+    def __attrs_post_init__(self) -> None:
+        self.src_path = resolve_tile_target(self.src_path)
+        super().__attrs_post_init__()
 
 
 @dataclass
@@ -123,9 +130,37 @@ class ReaderParams:
         return {k: v for k, v in out.items() if v is not None}
 
 
+def resolve_tile_target(url: str) -> str:
+    """Turn a bare store id into an openable target.
+
+    A tile URL written into a STAC catalog must work on whatever host serves it, and
+    must not leak where the bytes physically live. So the catalog names the store by
+    id (``Geodatacube_orto_2024_2025.zarr``) and the API resolves it against however it
+    is configured: a filesystem path, or an ``s3://`` URI in object-store mode.
+
+    Anything that already looks like a path or URI is returned untouched, so existing
+    clients (the viewer, notebooks, direct calls) keep working unchanged.
+    """
+    if not url:
+        return url
+    if "://" in url or url.startswith("/") or url.startswith("."):
+        return url
+    from geoaicubes.config import get_store_access_from_env
+
+    try:
+        access = get_store_access_from_env()
+        target = access.store_open_target(url)
+    except Exception:
+        logger.warning(
+            "could not resolve store id %r; passing through", url, exc_info=True
+        )
+        return url
+    return target.as_posix() if hasattr(target, "as_posix") else str(target)
+
+
 def level_reader_params(
     request: Request,
-    url: Annotated[str, Query(description="Dataset URL")],
+    url: Annotated[str, Query(description="Dataset URL or Zarr store id")],
     variable: Annotated[str, Query(description="Xarray variable name")],
     group: Annotated[
         str | None,
@@ -163,13 +198,14 @@ def level_reader_params(
     except (TypeError, ValueError):
         zoom = None
 
+    target = resolve_tile_target(url)
     resolved = group
     if resolved is None and auto_level and zoom is not None:
         resolved = tile_group_for(
-            url, tile_z=zoom, auto_level=True, level_prefer=level_prefer
+            target, tile_z=zoom, auto_level=True, level_prefer=level_prefer
         )
         if resolved:
-            logger.debug("z%d -> %s for %s", zoom, resolved, url)
+            logger.debug("z%d -> %s for %s", zoom, resolved, target)
 
     return ReaderParams(
         variable=variable,

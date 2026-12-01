@@ -134,15 +134,35 @@ def categorical_store(tmp_path):
 
 
 def _catalog(**overrides) -> CatalogSpec:
-    defaults = {
+    """A catalog with a dummy data prefix, so asset hrefs are addressable in tests."""
+    defaults: dict = {
         "id": "test",
         "title": "Test",
         "description": "Test catalog",
-        "base_url": "https://example.org/api/v1/stac",
         "data_base_url": "https://example.org/data",
-        "tiles_base_url": "https://example.org/tiles/zarr/tiles",
     }
     return CatalogSpec(**{**defaults, **overrides})
+
+
+def _links(**overrides):
+    from geoaicubes.stac.build import link_context
+
+    return link_context(**overrides)
+
+
+def _build(described, **kwargs):
+    """Build one Item with the current signature, defaulting to relative links."""
+    return build_item(
+        described.grid,
+        described.spec,
+        described.bands,
+        described.dimensions,
+        variable="data",
+        links=kwargs.pop("links", _links()),
+        store_href=described.store_href,
+        variable_dims=described.variable_dims,
+        **{"collection_id": "test", **kwargs},
+    )
 
 
 # ------------------------------------------------------------------- inference
@@ -239,19 +259,7 @@ def test_item_datetime_is_null_alongside_the_range(rgb_store) -> None:
     described = describe_store(
         StoreSpec(id="rgb", path=rgb_store), data_base_url="https://example.org/data"
     )
-    item = build_item(
-        described.grid,
-        described.spec,
-        described.bands,
-        described.dimensions,
-        variable="data",
-        variable_dims=described.variable_dims,
-        collection_id="test",
-        item_href="https://example.org/api/v1/stac/items/rgb.json",
-        store_href=described.store_href,
-        collection_href="https://example.org/api/v1/stac/collection.json",
-        root_href="https://example.org/api/v1/stac/catalog.json",
-    )
+    item = _build(described)
     props = item["properties"]
     assert "datetime" in props and props["datetime"] is None
     assert props["start_datetime"] == "2024-01-01T00:00:00Z"
@@ -265,18 +273,7 @@ def test_item_declares_its_collection(rgb_store) -> None:
     described = describe_store(
         StoreSpec(id="rgb", path=rgb_store), data_base_url="https://e.org/d"
     )
-    item = build_item(
-        described.grid,
-        described.spec,
-        described.bands,
-        described.dimensions,
-        variable="data",
-        collection_id="geoaicubes-demo",
-        item_href="https://e.org/s/items/rgb.json",
-        store_href=described.store_href,
-        collection_href="https://e.org/s/collection.json",
-        root_href="https://e.org/s/catalog.json",
-    )
+    item = _build(described, collection_id="geoaicubes-demo")
     assert item["collection"] == "geoaicubes-demo"
 
 
@@ -285,18 +282,7 @@ def test_render_assets_only_on_the_item_level(rgb_store) -> None:
     described = describe_store(
         StoreSpec(id="rgb", path=rgb_store), data_base_url="https://e.org/d"
     )
-    item = build_item(
-        described.grid,
-        described.spec,
-        described.bands,
-        described.dimensions,
-        variable="data",
-        collection_id="c",
-        item_href="https://e.org/s/items/rgb.json",
-        store_href=described.store_href,
-        collection_href="https://e.org/s/collection.json",
-        root_href="https://e.org/s/catalog.json",
-    )
+    item = _build(described)
     assert item["properties"]["renders"]["visual"]["assets"] == ["data"]
     assert "assets" not in item["assets"]["data"]["renders"]["visual"]
 
@@ -348,7 +334,7 @@ def test_xyz_link_names_the_render_when_both_extensions_are_used(rgb_store) -> N
     link = tile_link(
         grid,
         tiles_base="https://e.org/tiles/zarr/tiles",
-        store_href="https://e.org/data/rgb.zarr/",
+        store_id="rgb.zarr",
         spec=StoreSpec(id="rgb", path=rgb_store),
         bands=bands,
         selected=bands,
@@ -369,7 +355,7 @@ def test_xyz_link_pins_time_for_a_time_series_store(rgb_store) -> None:
     link = tile_link(
         grid,
         tiles_base="https://e.org/t",
-        store_href="https://e.org/d/rgb.zarr/",
+        store_id="rgb.zarr",
         spec=StoreSpec(id="rgb", path=rgb_store),
         bands=bands,
         selected=bands,
@@ -387,7 +373,7 @@ def test_xyz_link_omits_time_when_there_is_no_time_axis(categorical_store) -> No
     link = tile_link(
         grid,
         tiles_base="https://e.org/t",
-        store_href="https://e.org/d/c.zarr/",
+        store_id="classes.zarr",
         spec=StoreSpec(id="c", path=categorical_store, datetime="2023-01-01T00:00:00Z"),
         bands=bands,
         selected=bands,
@@ -421,11 +407,8 @@ def test_build_writes_catalog_collection_and_items(tmp_path, rgb_store) -> None:
     catalog_doc = json.loads(result.catalog.read_text())
     # No conformsTo: that key is what marks a STAC API, and this is a static catalog.
     assert "conformsTo" not in catalog_doc
-    assert catalog_doc["links"][0] == {
-        "rel": "self",
-        "href": "https://example.org/api/v1/stac/catalog.json",
-        "type": "application/json",
-    }
+    # Relative by default: the same committed files must work on any host.
+    assert catalog_doc["links"][0]["href"] == "catalog.json"
 
 
 def test_collection_lists_every_item(tmp_path, rgb_store, categorical_store) -> None:
@@ -493,10 +476,84 @@ def test_build_is_deterministic(tmp_path, rgb_store) -> None:
 
 def test_collection_rejects_an_empty_item_list() -> None:
     with pytest.raises(ValueError, match="at least one item"):
-        build_collection(
-            _catalog(),
-            [],
-            item_links=[],
-            collection_href="https://e.org/s/collection.json",
-            root_href="https://e.org/s/catalog.json",
+        build_collection(_catalog(), [], links=_links(), item_ids=[])
+
+
+# ------------------------------------------------------- host independence
+
+
+def test_committed_catalog_has_no_baked_in_host(tmp_path, rgb_store) -> None:
+    """The regression this guards against: http://localhost in a committed artefact.
+
+    An absolute self-link is only correct on the machine it was built on, so the
+    default must produce relative documents.
+    """
+    out = tmp_path / "catalog"
+    build_catalog_tree(_catalog(), [StoreSpec(id="rgb", path=rgb_store)], out)
+    for document in out.rglob("*.json"):
+        text = document.read_text()
+        assert "localhost" not in text, document.name
+        assert "127.0.0.1" not in text, document.name
+
+
+def test_document_links_are_relative_by_default(tmp_path, rgb_store) -> None:
+    out = tmp_path / "catalog"
+    build_catalog_tree(_catalog(), [StoreSpec(id="rgb", path=rgb_store)], out)
+    item = json.loads((out / "items" / "rgb.json").read_text())
+    hrefs = {link["rel"]: link["href"] for link in item["links"]}
+    assert hrefs["self"] == "items/rgb.json"
+    assert hrefs["root"] == "catalog.json"
+    assert hrefs["parent"] == "collection.json"
+
+
+def test_absolute_mode_pins_every_document(tmp_path, rgb_store) -> None:
+    """Setting a base URL is the opt-in for a catalog served from a fixed origin."""
+    out = tmp_path / "catalog"
+    build_catalog_tree(
+        _catalog(base_url="https://cubes.example.org/api/v1/stac"),
+        [StoreSpec(id="rgb", path=rgb_store)],
+        out,
+    )
+    item = json.loads((out / "items" / "rgb.json").read_text())
+    hrefs = {link["rel"]: link["href"] for link in item["links"]}
+    assert hrefs["self"] == "https://cubes.example.org/api/v1/stac/items/rgb.json"
+    assert hrefs["root"] == "https://cubes.example.org/api/v1/stac/catalog.json"
+
+
+def test_xyz_link_names_the_store_not_a_url(tmp_path, rgb_store) -> None:
+    """The tiler resolves the store id, so the template stays host-independent.
+
+    An absolute URL here would either break on another host or leak where the bytes
+    live into a published catalog.
+    """
+    out = tmp_path / "catalog"
+    build_catalog_tree(_catalog(), [StoreSpec(id="rgb", path=rgb_store)], out)
+    item = json.loads((out / "items" / "rgb.json").read_text())
+    href = next(link["href"] for link in item["links"] if link["rel"] == "xyz")
+    assert "url=rgb.zarr" in href
+    assert "localhost" not in href
+    assert "https%3A" not in href
+    # Root-relative, so it works wherever the API and catalog share an origin.
+    assert href.startswith("/tiles/zarr/tiles/")
+
+
+def test_asset_falls_back_to_s3_uri_without_http_prefix(tmp_path, rgb_store) -> None:
+    """A Zarr store has no honest relative form, so an unpublished catalog uses s3://."""
+    out = tmp_path / "catalog"
+    build_catalog_tree(
+        _catalog(data_base_url=None, s3_uri_for=lambda name: f"s3://bkt/opt/{name}/"),
+        [StoreSpec(id="rgb", path=rgb_store)],
+        out,
+    )
+    item = json.loads((out / "items" / "rgb.json").read_text())
+    assert item["assets"]["data"]["href"] == "s3://bkt/opt/rgb.zarr/"
+
+
+def test_asset_without_any_prefix_is_an_error(tmp_path, rgb_store) -> None:
+    """Better to fail than to emit an href nobody can follow."""
+    with pytest.raises(StacError, match="DATA_BASE_URL"):
+        build_catalog_tree(
+            _catalog(data_base_url=None),
+            [StoreSpec(id="rgb", path=rgb_store)],
+            tmp_path / "c",
         )

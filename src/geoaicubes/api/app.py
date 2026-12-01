@@ -12,7 +12,8 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from geoaicubes import __version__
 from geoaicubes.api.routes import health, inventory
-from geoaicubes.api.stac_static import mount_stac
+from geoaicubes.api.stac_api import CatalogFiles, mount_stac_api
+from geoaicubes.api.stac_static import mount_data, mount_stac
 from geoaicubes.api.tiles import mount_zarr_tiler
 from geoaicubes.io.s3 import apply_s3_env
 from geoaicubes.logging_config import configure_logging
@@ -24,6 +25,11 @@ _DEFAULT_CORS_ORIGINS = (
     "http://127.0.0.1:5173",
     "http://localhost:4173",
     "http://127.0.0.1:4173",
+    # The hosted STAC Browser most people reach for when checking a catalog by URL.
+    # A STAC catalog is meant to be opened by third-party clients, so this belongs in
+    # the defaults rather than being something every deploy has to discover via a
+    # silent preflight failure.
+    "https://planetlabs.github.io",
 )
 
 
@@ -32,6 +38,17 @@ def cors_allow_origins() -> list[str]:
     if not raw:
         return list(_DEFAULT_CORS_ORIGINS)
     return [part.strip() for part in raw.split(",") if part.strip()]
+
+
+def _serve_stac_api() -> bool:
+    """Whether the interactive STAC API layer is enabled.
+
+    Defaults to true: a directory URL that 404s is a poor experience, and the landing
+    page costs nothing to serve. Set ``GEOAICUBES_STAC__API=false`` to publish the
+    files only, which is what a pure "static catalog on a CDN" deployment wants.
+    """
+    raw = os.environ.get("GEOAICUBES_STAC__API", "").strip().lower()
+    return raw not in {"0", "false", "no"}
 
 
 @asynccontextmanager
@@ -62,5 +79,12 @@ def create_app(**kwargs: Any) -> FastAPI:
     app.include_router(health.router)
     app.include_router(inventory.router, prefix="/api/v1")
     mount_zarr_tiler(app)
-    mount_stac(app)
+    mount_data(app)
+
+    # The STAC API routes are registered before the static mount so the landing page,
+    # /conformance and /collections win; everything else (catalog.json, items/*.json)
+    # still comes from the committed files.
+    files = CatalogFiles()
+    mount_stac_api(app, files)
+    mount_stac(app, files=files, serve_api=_serve_stac_api())
     return app

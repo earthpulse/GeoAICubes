@@ -318,6 +318,8 @@ def _discovery_mode_from_env() -> DiscoveryMode:
 
 DEFAULT_STAC_SUBDIR = "catalog"
 DEFAULT_STAC_ROUTE = "/api/v1/stac"
+#: Where the API serves the Zarr tree read-only, so assets have an HTTP URL.
+DATA_MOUNT_PATH = "/data"
 
 
 def stac_root_from_env() -> Path:
@@ -330,34 +332,52 @@ def stac_root_from_env() -> Path:
     return _resolve_under_project(_coerce_path(raw))
 
 
-def stac_base_url_from_env() -> str:
-    """Public URL the catalog is served from, without a trailing slash.
+def stac_origin_from_env() -> str | None:
+    """Public origin the catalog is served from, e.g. ``https://cubes.example.org``.
 
-    A static STAC catalog only works because clients follow absolute ``self`` links,
-    and STAC Browser compares the ``self`` href against its ``catalogUrl`` **exactly**.
-    So this has to be the URL a browser can reach, not the bind address the API
-    happens to use; it must be set per environment rather than derived from the
-    request.
+    ``None`` means **relative links**: the catalog then resolves against whatever host
+    serves it, so the same committed files work on localhost, a staging box and the
+    public deployment without a rebuild. That is the default, because a catalog with
+    ``http://localhost:8000`` baked into it is only useful on one machine.
+
+    Set ``GEOAICUBES_STAC__BASE_URL`` only when the catalog is served from somewhere
+    *other* than the host that serves the documents - the ``xyz`` map links need an
+    absolute target, and this is what they use.
     """
-    raw = (
-        lookup_env("GEOAICUBES_STAC__BASE_URL")
-        or f"http://localhost:{lookup_env('GEOAICUBES_API_PORT') or '8000'}"
-    )
-    return f"{raw.rstrip('/')}{DEFAULT_STAC_ROUTE}"
+    raw = lookup_env("GEOAICUBES_STAC__BASE_URL")
+    if not raw:
+        return None
+    return raw.rstrip("/").removesuffix(DEFAULT_STAC_ROUTE)
 
 
-def data_base_url_from_env() -> str:
-    """Public prefix under which Zarr stores are reachable over HTTP.
+def stac_base_url_from_env() -> str | None:
+    """Public URL of the catalog directory, or ``None`` for relative links."""
+    origin = stac_origin_from_env()
+    return f"{origin}{DEFAULT_STAC_ROUTE}" if origin else None
 
-    Used for STAC ``assets[].href``. ``GEOAICUBES_STAC__DATA_BASE_URL`` overrides;
-    the default reuses the STAC base host with the demo tree appended.
+
+def data_base_url_from_env() -> str | None:
+    """Public prefix under which Zarr stores are reachable, or ``None`` if not served.
+
+    ``GEOAICUBES_STAC__DATA_BASE_URL`` states it outright, which is the case once the
+    cubes are published (EOTDL/S3). Otherwise, when an absolute catalog is configured,
+    the API serves the same tree read-only at ``/data`` and that URL is used.
+    Without either, assets carry the ``s3://`` URI from ``GEOAICUBES_S3__*``: a Zarr
+    store is not a single file, so there is no honest relative form for it.
     """
     raw = lookup_env("GEOAICUBES_STAC__DATA_BASE_URL")
     if raw:
         return raw.rstrip("/")
-    root = lookup_env("GEOAICUBES_LOCAL__ROOT") or "data/optimised"
-    origin = stac_base_url_from_env().split(DEFAULT_STAC_ROUTE)[0]
-    return f"{origin}/{root.strip('/')}"
+    origin = stac_origin_from_env()
+    if origin:
+        return f"{origin}{DATA_MOUNT_PATH}"
+    return None
+
+
+def data_s3_uri_for_env(store: str) -> str:
+    """``s3://bucket/prefix/store/`` from ``GEOAICUBES_S3__*``."""
+    settings = get_s3_settings()
+    return settings.store_s3_uri(store)
 
 
 @lru_cache(maxsize=1)

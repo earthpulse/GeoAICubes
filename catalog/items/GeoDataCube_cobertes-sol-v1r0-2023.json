@@ -126,7 +126,7 @@
   },
   "assets": {
     "data": {
-      "href": "http://localhost:8000/data/optimised/GeoDataCube_cobertes-sol-v1r0-2023.zarr/",
+      "href": "/data/GeoDataCube_cobertes-sol-v1r0-2023.zarr/",
       "type": "application/vnd.zarr; version=3",
       "title": "Optimised Zarr (GeoZarr multiscales)",
       "roles": [
@@ -185,27 +185,27 @@
   "links": [
     {
       "rel": "self",
-      "href": "http://localhost:8000/api/v1/stac/items/GeoDataCube_cobertes-sol-v1r0-2023.json",
+      "href": "items/GeoDataCube_cobertes-sol-v1r0-2023.json",
       "type": "application/geo+json"
     },
     {
       "rel": "root",
-      "href": "http://localhost:8000/api/v1/stac/catalog.json",
+      "href": "catalog.json",
       "type": "application/json"
     },
     {
       "rel": "parent",
-      "href": "http://localhost:8000/api/v1/stac/collection.json",
+      "href": "collection.json",
       "type": "application/json"
     },
     {
       "rel": "collection",
-      "href": "http://localhost:8000/api/v1/stac/collection.json",
+      "href": "collection.json",
       "type": "application/json"
     },
     {
       "rel": "xyz",
-      "href": "http://localhost:8000/tiles/zarr/tiles/WebMercatorQuad/{z}/{x}/{y}.png?url=http%3A%2F%2Flocalhost%3A8000%2Fdata%2Foptimised%2FGeoDataCube_cobertes-sol-v1r0-2023.zarr%2F&variable=data&bidx=1&rescale=1,27&coord_crs=EPSG%3A25831&auto_level=true",
+      "href": "/tiles/zarr/tiles/WebMercatorQuad/{z}/{x}/{y}.png?url=GeoDataCube_cobertes-sol-v1r0-2023.zarr&variable=data&bidx=1&rescale=1,27&coord_crs=EPSG%3A25831&auto_level=true",
       "type": "image/png",
       "title": "TiTiler XYZ (auto level)",
       "render": "visual"

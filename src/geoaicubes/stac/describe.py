@@ -39,7 +39,7 @@ from __future__ import annotations
 
 import json
 import logging
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -520,13 +520,26 @@ class StoreSpec:
 
 @dataclass
 class CatalogSpec:
-    """Root catalog identity plus the URLs the catalog is served from."""
+    """Root catalog identity, plus how its URLs should be written.
+
+    All three URLs are optional, and the default - none of them - produces a catalog
+    with *relative* document links. That is deliberate: an artefact with
+    ``http://localhost:8000`` baked into it is only correct on one machine, whereas
+    relative links work on localhost, staging and the public deployment unchanged.
+    """
 
     id: str
     title: str
     description: str
-    base_url: str
-    data_base_url: str
+    #: Public catalog URL including ``/api/v1/stac``. ``None`` keeps links relative.
+    #: Set it when the catalog is served from a different host than the documents,
+    #: which the ``xyz`` map links then need to be absolute.
+    base_url: str | None = None
+    #: HTTP prefix for Zarr ``assets[].href``. ``None`` falls back to ``s3_uri_for``.
+    data_base_url: str | None = None
+    #: Returns an ``s3://`` URI for a store **filename**, used when no HTTP prefix is
+    #: configured. Takes the basename, because the store id may be a friendly label.
+    s3_uri_for: Callable[[str], str] | None = None
     collection_id: str = "geoaicubes-demo"
     collection_title: str | None = None
     collection_description: str | None = None
