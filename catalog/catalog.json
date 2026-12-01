@@ -1,0 +1,25 @@
+{
+  "type": "Catalog",
+  "stac_version": "1.1.0",
+  "id": "geoaicubes",
+  "title": "GeoAICubes",
+  "description": "EarthPulse GeoAICubes demo cubes (ICGC).",
+  "links": [
+    {
+      "rel": "self",
+      "href": "http://localhost:8000/api/v1/stac/catalog.json",
+      "type": "application/json"
+    },
+    {
+      "rel": "root",
+      "href": "http://localhost:8000/api/v1/stac/catalog.json",
+      "type": "application/json"
+    },
+    {
+      "rel": "child",
+      "href": "http://localhost:8000/api/v1/stac/collection.json",
+      "type": "application/json",
+      "title": "GeoAICubes"
+    }
+  ]
+}

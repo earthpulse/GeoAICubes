@@ -218,6 +218,36 @@ def get_local_data_settings(root: Path | str) -> LocalDataSettings:
     return LocalDataSettings.at(root)
 
 
+# Default output tree for optimised stores (overviews, rebuilt layouts). Kept under
+# the repo so a run is reproducible, and separate from the read-only source tree so an
+# optimisation can never damage the delivered data.
+DEFAULT_OPTIMISED_SUBDIR = "data/optimised"
+
+
+def optimised_root_from_env() -> Path:
+    """Where ``geoaicubes optimise`` writes.
+
+    ``GEOAICUBES_OPTIMISED__ROOT`` overrides; the default is ``data/optimised``.
+    Always separate from ``GEOAICUBES_LOCAL__ROOT`` so the source stays read-only.
+    """
+    raw = lookup_env("GEOAICUBES_OPTIMISED__ROOT") or DEFAULT_OPTIMISED_SUBDIR
+    return _resolve_under_project(_coerce_path(raw))
+
+
+def source_root_from_env() -> Path:
+    """Where optimise reads from: the delivered tree, never the optimised one.
+
+    Independent of ``GEOAICUBES_LOCAL__ROOT``, which may point at ``data/optimised``
+    for the API and Compose stacks.
+    """
+    raw = (
+        lookup_env("GEOAICUBES_SOURCE__ROOT")
+        or lookup_env("GEOAICUBES_STORAGE__LOCAL_ROOT")
+        or "data/updated"
+    )
+    return _resolve_under_project(_coerce_path(raw))
+
+
 @lru_cache(maxsize=1)
 def load_local_data_from_env() -> LocalDataSettings:
     """API / Compose root from ``GEOAICUBES_LOCAL__ROOT``.
@@ -284,6 +314,50 @@ def _discovery_mode_from_env() -> DiscoveryMode:
         msg = f"Invalid GEOAICUBES_DISCOVERY_MODE: {raw!r}"
         raise ValueError(msg)
     return raw  # type: ignore[return-value]
+
+
+DEFAULT_STAC_SUBDIR = "catalog"
+DEFAULT_STAC_ROUTE = "/api/v1/stac"
+
+
+def stac_root_from_env() -> Path:
+    """Where the generated static STAC catalog lives.
+
+    ``GEOAICUBES_STAC__ROOT`` overrides; the default is ``catalog/`` at the repo root.
+    Committed on purpose: the catalog is a D3.1 deliverable, not a build artefact.
+    """
+    raw = lookup_env("GEOAICUBES_STAC__ROOT") or DEFAULT_STAC_SUBDIR
+    return _resolve_under_project(_coerce_path(raw))
+
+
+def stac_base_url_from_env() -> str:
+    """Public URL the catalog is served from, without a trailing slash.
+
+    A static STAC catalog only works because clients follow absolute ``self`` links,
+    and STAC Browser compares the ``self`` href against its ``catalogUrl`` **exactly**.
+    So this has to be the URL a browser can reach, not the bind address the API
+    happens to use; it must be set per environment rather than derived from the
+    request.
+    """
+    raw = (
+        lookup_env("GEOAICUBES_STAC__BASE_URL")
+        or f"http://localhost:{lookup_env('GEOAICUBES_API_PORT') or '8000'}"
+    )
+    return f"{raw.rstrip('/')}{DEFAULT_STAC_ROUTE}"
+
+
+def data_base_url_from_env() -> str:
+    """Public prefix under which Zarr stores are reachable over HTTP.
+
+    Used for STAC ``assets[].href``. ``GEOAICUBES_STAC__DATA_BASE_URL`` overrides;
+    the default reuses the STAC base host with the demo tree appended.
+    """
+    raw = lookup_env("GEOAICUBES_STAC__DATA_BASE_URL")
+    if raw:
+        return raw.rstrip("/")
+    root = lookup_env("GEOAICUBES_LOCAL__ROOT") or "data/optimised"
+    origin = stac_base_url_from_env().split(DEFAULT_STAC_ROUTE)[0]
+    return f"{origin}/{root.strip('/')}"
 
 
 @lru_cache(maxsize=1)

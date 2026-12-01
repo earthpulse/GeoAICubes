@@ -108,12 +108,23 @@ def _tile_for(lon: float, lat: float, z: int) -> TileRequest:
     return TileRequest(z=int(tile.z), x=int(tile.x), y=int(tile.y))
 
 
+def _level_group(target: StoreTarget, zoom: int) -> str | None:
+    """Overview group the API would serve for ``zoom``; ``None`` for the base array.
+
+    Reuses the API's own selector so the benchmark cannot drift from what users get.
+    """
+    from geoaicubes.api.tiles import tile_group_for
+
+    return tile_group_for(str(target), tile_z=zoom)
+
+
 def build_reader(
     target: StoreTarget,
     profile: StoreProfile,
     *,
     time_index: int = 0,
     chunks: Any = None,
+    zoom: int | None = None,
 ) -> Any:
     """XarrayReader over one variable, selecting a single date and the RGB group.
 
@@ -122,6 +133,10 @@ def build_reader(
     extent: on the merged orto store one z13 tile then takes ~56 s instead of
     ~3.4 s. Dask keeps it lazy so only the tile window is read — which is also
     what the API's tiler does by default.
+
+    ``zoom`` enables resolution-level selection, mirroring what the API does. Without
+    it the benchmark measures the base array, which is not what a viewer requests and
+    would understate the optimised layout by the whole pyramid gain.
     """
     import xarray as xr
     from rio_tiler.constants import WEB_MERCATOR_TMS
@@ -131,7 +146,12 @@ def build_reader(
     # materialise a dense array and make reproject read the whole extent.
     resolved_chunks: Any = {} if chunks is None else chunks
     store = build_store(target, consolidated=True)
-    ds = xr.open_zarr(store, consolidated=True, chunks=resolved_chunks)
+    ds = xr.open_zarr(
+        store,
+        group=_level_group(target, zoom) if zoom is not None else None,
+        consolidated=True,
+        chunks=resolved_chunks,
+    )
     da = ds["data"]
     # Keep a handle so the dataset can be closed; XarrayReader has no close().
     indexers: dict[str, Any] = {}
@@ -227,9 +247,16 @@ def run_v1(
     if cache == "cold" and backend == "local" and not is_remote(target):
         drop_cache(Path(target))
 
-    reader = build_reader(target, profile, time_index=time_index)
+    # One reader per zoom: the level is chosen when the dataset opens, so a single
+    # reader would serve one level for every zoom in the sweep.
+    readers: dict[int, Any] = {}
     try:
         for zoom in zooms:
+            if zoom not in readers:
+                readers[zoom] = build_reader(
+                    target, profile, time_index=time_index, zoom=zoom
+                )
+            reader = readers[zoom]
             req = _tile_for(*VIEW_CENTRE, zoom)
             for size in tile_sizes:
                 samples: list[float] = []
@@ -305,7 +332,8 @@ def run_v1(
                 if on_row is not None:
                     on_row(rows[-1])
     finally:
-        _close_reader(reader)
+        for r in readers.values():
+            _close_reader(r)
     return rows
 
 
@@ -331,7 +359,7 @@ def run_v5(
     from concurrent.futures import ThreadPoolExecutor
 
     rows: list[RunRow] = []
-    reader = build_reader(target, profile)
+    reader = build_reader(target, profile, zoom=zoom)
     # Pre-warm: the first tile pays one-off cost that has nothing to do with
     # per-tile serving (metadata fetch, Dask graph build over the extent). It is
     # measured separately in V1 and must not be charged to every screen.

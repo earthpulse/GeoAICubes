@@ -1,0 +1,214 @@
+{
+  "type": "Feature",
+  "stac_version": "1.1.0",
+  "stac_extensions": [
+    "https://stac-extensions.github.io/datacube/v2.3.0/schema.json",
+    "https://stac-extensions.github.io/projection/v2.1.0/schema.json",
+    "https://stac-extensions.github.io/raster/v2.0.0/schema.json",
+    "https://stac-extensions.github.io/render/v2.1.0/schema.json",
+    "https://stac-extensions.github.io/web-map-links/v1.3.0/schema.json"
+  ],
+  "id": "GeoDataCube_cobertes-sol-v1r0-2023",
+  "collection": "geoaicubes-demo",
+  "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+      [
+        [
+          2.1233353,
+          41.6501038
+        ],
+        [
+          2.5076077,
+          41.6523923
+        ],
+        [
+          2.5062572,
+          41.8289244
+        ],
+        [
+          2.1209312,
+          41.8266218
+        ],
+        [
+          2.1233353,
+          41.6501038
+        ]
+      ]
+    ]
+  },
+  "bbox": [
+    2.1209312,
+    41.6501038,
+    2.5076077,
+    41.8289244
+  ],
+  "properties": {
+    "title": "GeoDataCube_cobertes-sol-v1r0-2023",
+    "description": "Zarr cube GeoDataCube_cobertes-sol-v1r0-2023",
+    "datetime": "2023-01-01T00:00:00Z",
+    "proj:code": "EPSG:25831",
+    "proj:shape": [
+      19600,
+      32000
+    ],
+    "proj:transform": [
+      1.0,
+      0.0,
+      427000.0,
+      0.0,
+      -1.0,
+      4630900.0,
+      0.0,
+      0.0,
+      1.0
+    ],
+    "proj:bbox": [
+      427000.0,
+      4611300.0,
+      459000.0,
+      4630900.0
+    ],
+    "proj:centroid": {
+      "lon": 2.314533,
+      "lat": 41.739511
+    },
+    "gsd": 1.0,
+    "cube:dimensions": {
+      "x": {
+        "type": "spatial",
+        "axis": "x",
+        "extent": [
+          427000.0,
+          459000.0
+        ],
+        "step": 1.0,
+        "reference_system": 25831
+      },
+      "y": {
+        "type": "spatial",
+        "axis": "y",
+        "extent": [
+          4611300.0,
+          4630900.0
+        ],
+        "step": 1.0,
+        "reference_system": 25831
+      }
+    },
+    "cube:variables": {
+      "data": {
+        "type": "data",
+        "dimensions": [
+          "y",
+          "x"
+        ]
+      }
+    },
+    "renders": {
+      "visual": {
+        "assets": [
+          "data"
+        ],
+        "title": "data",
+        "bidx": [
+          1
+        ],
+        "rescale": [
+          [
+            1.0,
+            27.0
+          ]
+        ],
+        "colormap_name": "viridis"
+      }
+    }
+  },
+  "assets": {
+    "data": {
+      "href": "http://localhost:8000/data/optimised/GeoDataCube_cobertes-sol-v1r0-2023.zarr/",
+      "type": "application/vnd.zarr; version=3",
+      "title": "Optimised Zarr (GeoZarr multiscales)",
+      "roles": [
+        "data"
+      ],
+      "proj:code": "EPSG:25831",
+      "proj:shape": [
+        19600,
+        32000
+      ],
+      "proj:transform": [
+        1.0,
+        0.0,
+        427000.0,
+        0.0,
+        -1.0,
+        4630900.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "proj:bbox": [
+        427000.0,
+        4611300.0,
+        459000.0,
+        4630900.0
+      ],
+      "raster:spatial_resolution": 1.0,
+      "bands": [
+        {
+          "name": "data",
+          "data_type": "uint8",
+          "statistics": {
+            "minimum": 1.0,
+            "maximum": 27.0
+          }
+        }
+      ],
+      "renders": {
+        "visual": {
+          "title": "data",
+          "bidx": [
+            1
+          ],
+          "rescale": [
+            [
+              1.0,
+              27.0
+            ]
+          ],
+          "colormap_name": "viridis"
+        }
+      }
+    }
+  },
+  "links": [
+    {
+      "rel": "self",
+      "href": "http://localhost:8000/api/v1/stac/items/GeoDataCube_cobertes-sol-v1r0-2023.json",
+      "type": "application/geo+json"
+    },
+    {
+      "rel": "root",
+      "href": "http://localhost:8000/api/v1/stac/catalog.json",
+      "type": "application/json"
+    },
+    {
+      "rel": "parent",
+      "href": "http://localhost:8000/api/v1/stac/collection.json",
+      "type": "application/json"
+    },
+    {
+      "rel": "collection",
+      "href": "http://localhost:8000/api/v1/stac/collection.json",
+      "type": "application/json"
+    },
+    {
+      "rel": "xyz",
+      "href": "http://localhost:8000/tiles/zarr/tiles/WebMercatorQuad/{z}/{x}/{y}.png?url=http%3A%2F%2Flocalhost%3A8000%2Fdata%2Foptimised%2FGeoDataCube_cobertes-sol-v1r0-2023.zarr%2F&variable=data&bidx=1&rescale=1,27&coord_crs=EPSG%3A25831&auto_level=true",
+      "type": "image/png",
+      "title": "TiTiler XYZ (auto level)",
+      "render": "visual"
+    }
+  ]
+}

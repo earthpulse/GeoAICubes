@@ -1,16 +1,23 @@
 COMPOSE_FILE := deploy/docker-compose.yml
 COMPOSE_ENV_FILE := config/.env.example
+COMPOSE_ENV_UPDATED := config/.env.compose-updated
+COMPOSE_ENV_OPTIMISED := config/.env.compose-optimised
+COMPOSE_PORTS_UPDATED := deploy/docker-compose.ports-updated.yml
+COMPOSE_PROJECT_UPDATED := geoaicubes-updated
+COMPOSE_PROJECT_OPTIMISED := geoaicubes-optimised
 
 VIEWER_DIR := apps/viewer
 
 COMPOSE := docker compose -f $(COMPOSE_FILE) --env-file $(COMPOSE_ENV_FILE)
+COMPOSE_OPTIMISED := docker compose -f $(COMPOSE_FILE) --env-file $(COMPOSE_ENV_OPTIMISED) -p $(COMPOSE_PROJECT_OPTIMISED)
+COMPOSE_UPDATED := docker compose -f $(COMPOSE_FILE) -f $(COMPOSE_PORTS_UPDATED) --env-file $(COMPOSE_ENV_UPDATED) -p $(COMPOSE_PROJECT_UPDATED)
 
 # Shell-export vars from config/.env.example for native dev (CLI, API, pytest).
 RUN_WITH_ENV = set -a && . $(COMPOSE_ENV_FILE) && set +a
 
 RUFF_PATHS := src tests
 
-.PHONY: help check check-notebooks test api ui build up up-d down logs minio-up minio-down inventory-export perf-env perf-manifest perf-baseline-local perf-baseline-s3 perf-baseline-full perf-compare perf-viz perf-ai perf-ndvi perf-viz-s3 perf-ai-s3 perf-ndvi-s3
+.PHONY: help check check-notebooks test api ui build up up-d down logs minio-up minio-down compare-up compare-down compare-logs-updated compare-logs-optimised inventory-export stac-build stac-inspect stac-validate perf-env perf-manifest perf-baseline-local perf-baseline-s3 perf-baseline-full perf-compare perf-viz perf-ai perf-ndvi perf-viz-s3 perf-ai-s3 perf-ndvi-s3
 
 INVENTORY_EXPORT := config/inventory-export.json
 
@@ -30,7 +37,13 @@ help:
 	@echo "  make minio-up          MinIO only (:9000 / :9001) for native API/UI dev"
 	@echo "  make minio-down        Stop MinIO container"
 	@echo "  make inventory-export  Snapshot GET /api/v1/inventory/zarr → $(INVENTORY_EXPORT)"
+	@echo "  make stac-build        Build the static STAC catalog under catalog/"
+	@echo "  make stac-inspect      STORE=data/... print what a store yields (no writes)"
+	@echo "  make stac-validate     Validate catalog/ with stac-valid"
 	@echo "  make down              docker compose down ($(COMPOSE_FILE))"
+	@echo "  make compare-up        two stacks: optimised (:5173) vs updated (:5174)"
+	@echo "  make compare-down      stop both compare stacks"
+	@echo "  make compare-logs-*    follow api+ui (updated or optimised stack)"
 
 check:
 	uv run ruff check $(RUFF_PATHS)
@@ -79,8 +92,39 @@ minio-down:
 down:
 	$(COMPOSE) down
 
+compare-up:
+	$(COMPOSE_OPTIMISED) up -d --build
+	$(COMPOSE_UPDATED) up -d --build
+	@echo ""
+	@echo "Compare stacks (side-by-side viewers)."
+	@echo "  Optimised: http://localhost:5173  API http://localhost:8000/health  MinIO :9001"
+	@echo "  Updated:   http://localhost:5174  API http://localhost:8001/health  MinIO :9011"
+	@echo "  Logs:      make compare-logs-optimised  (or compare-logs-updated)"
+	@echo "  Stop:      make compare-down"
+
+compare-down:
+	$(COMPOSE_OPTIMISED) down
+	$(COMPOSE_UPDATED) down
+
+compare-logs-updated:
+	$(COMPOSE_UPDATED) logs -f ui api
+
+compare-logs-optimised:
+	$(COMPOSE_OPTIMISED) logs -f ui api
+
 inventory-export:
 	$(RUN_WITH_ENV) && uv run geoaicubes inventory-export --output $(INVENTORY_EXPORT)
+
+# Static STAC catalog (D3.1). Build after `geoaicubes optimise` so the Items reflect
+# the served stores; `stac inspect` shows what a store yields before writing anything.
+stac-build:
+	$(RUN_WITH_ENV) && uv run geoaicubes stac build
+
+stac-inspect:
+	$(RUN_WITH_ENV) && uv run geoaicubes stac inspect $(STORE)
+
+stac-validate:
+	$(RUN_WITH_ENV) && uv run --with stac-valid --with rpds-py geoaicubes stac validate
 
 # D1.3 baseline (see references/geodatacubes-performance-review.md, I0-I3).
 # Runs land in runs/ (gitignored); reader axis is never averaged across.

@@ -70,6 +70,23 @@
       const tileLayer = L.tileLayer(url, {
         opacity: 0.85,
         attribution: 'GeoAICubes API / TiTiler',
+        crossOrigin: false,
+      })
+      /**
+       * Surface tile failures. Without this a broken layer is a silent blank
+       * rectangle: the map looks empty and nothing reaches the console, which is
+       * exactly how a CRS that cannot be reprojected presents itself.
+       */
+      let reported = 0
+      tileLayer.on('tileerror', () => {
+        if (reported >= 3) {
+          return
+        }
+        reported += 1
+        console.error(
+          `[GeoAICubes] tile failed for ${layer.layerId} (${reported}/3 before muting)`,
+          url,
+        )
       })
       tileLayer.addTo(map)
       overlayById.set(layer.layerId, { layer: tileLayer, url })

@@ -12,6 +12,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from geoaicubes import __version__
 from geoaicubes.api.routes import health, inventory
+from geoaicubes.api.stac_static import mount_stac
 from geoaicubes.api.tiles import mount_zarr_tiler
 from geoaicubes.io.s3 import apply_s3_env
 from geoaicubes.logging_config import configure_logging
@@ -61,4 +62,5 @@ def create_app(**kwargs: Any) -> FastAPI:
     app.include_router(health.router)
     app.include_router(inventory.router, prefix="/api/v1")
     mount_zarr_tiler(app)
+    mount_stac(app)
     return app

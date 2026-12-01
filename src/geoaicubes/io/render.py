@@ -84,6 +84,36 @@ def _default_rescale_per_band(dtype: str, bands: int) -> list[tuple[float, float
     return [pair] * bands
 
 
+def _rescale_for_selection(
+    da: xr.DataArray,
+    band_dim: ExtraDimInfo,
+    selection: list[str],
+    count: int,
+) -> list[tuple[float, float]]:
+    """Per-band stretch, preferring measured statistics over the dtype guess.
+
+    ``nDSM`` is float32 elevation spanning -7..23 m; the dtype default ``(0, 3000)``
+    renders it black. ``s2`` is uint16 peaking far below 65535, which does the same.
+    Stores carrying ``geoaicubes_stats`` get their real p2/p98 instead.
+    """
+    from geoaicubes.io.stats import read_stats
+
+    measured = read_stats(da)
+    default = _default_rescale_per_band(str(da.dtype), count)
+    if not measured:
+        return default
+
+    label_to_index = {lab: i for i, lab in enumerate(band_dim.labels)}
+    out: list[tuple[float, float]] = []
+    for position in range(count):
+        label = selection[position] if position < len(selection) else None
+        index = label_to_index.get(label) if label is not None else None
+        if index is None:
+            index = position
+        out.append(measured.get(index, default[position]))
+    return out
+
+
 def _dtype_is_integer(dtype: str) -> bool:
     normalized = dtype.lower()
     return (
@@ -204,7 +234,9 @@ def infer_render_capability(
             sel[band_dim.name] = rgb_labels
         mode = "rgb"
         bidx = [1, 2, 3] if len(sel.get(band_dim.name, [])) >= 3 else [1]
-        rescale = _default_rescale_per_band(str(da.dtype), len(bidx))
+        rescale = _rescale_for_selection(
+            da, band_dim, sel.get(band_dim.name, []), len(bidx)
+        )
     elif da.ndim == 2 and _dtype_is_integer(str(da.dtype)):
         modes = ["categorical", "single"]
         mode = "categorical"
@@ -212,7 +244,16 @@ def infer_render_capability(
         legend = _legend_from_colormap(colormap)
         rescale = [(0.0, 255.0)]
     else:
-        rescale = _default_rescale_per_band(str(da.dtype), 1)
+        # Single continuous band (e.g. float elevation): the dtype guess is meaningless
+        # here, so a measured stretch matters most.
+        from geoaicubes.io.stats import read_stats
+
+        measured = read_stats(da)
+        rescale = (
+            [measured[0]]
+            if 0 in measured
+            else _default_rescale_per_band(str(da.dtype), 1)
+        )
 
     if time_dim is not None and time_info and time_info.start:
         sel[time_dim.name] = [time_info.start]

@@ -31,6 +31,7 @@ def open_zarr_lazy(path: Path | str) -> xr.Dataset:
         return xr.open_zarr(path)
     return xr.open_zarr(path, chunks="auto")
 
+
 _DEFAULT_CLASS_PALETTE_RGBA: tuple[tuple[int, int, int, int], ...] = (
     (0, 0, 0, 0),
     (128, 128, 128, 255),
@@ -156,7 +157,8 @@ def _resize_time_coordinate(store: Path, time_labels: Sequence[TimeLabel]) -> No
         tarr[...] = np.asarray(labels, dtype=tarr.dtype)
         return
     day_offsets = [
-        (label - base) / np.timedelta64(1, "D") for label in labels  # type: ignore[operator]
+        (label - base) / np.timedelta64(1, "D")
+        for label in labels  # type: ignore[operator]
     ]
     tarr[...] = np.asarray(day_offsets, dtype=tarr.dtype)
 
@@ -493,9 +495,7 @@ def _merge_zarr_on_time_resilient(
 
         n_time = len(opened)
         template = opened[0]
-        first_time = merge_on_time(
-            [template], [time_labels[0]], dim_order=dim_order
-        )
+        first_time = merge_on_time([template], [time_labels[0]], dim_order=dim_order)
         if attrs:
             first_time.attrs.update(attrs)
         else:
@@ -549,9 +549,7 @@ def _merge_zarr_on_time_resilient(
             group = zarr.open_group(destination, mode="r+")
             group.attrs["geoaicubes_damaged_shards"] = json.dumps(damaged_log)
             if derived_note:
-                group.attrs["geoaicubes_derived"] = (
-                    f"{derived_note}; {note}"
-                )
+                group.attrs["geoaicubes_derived"] = f"{derived_note}; {note}"
             else:
                 group.attrs["geoaicubes_derived"] = note
 

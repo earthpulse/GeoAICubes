@@ -1,0 +1,27 @@
+# Host port overlay for the *updated* compare stack only (Compose project geoaicubes-updated).
+# Default stack / geoaicubes-optimised use deploy/docker-compose.yml as-is (:8000 / :5173 / :9000-9001).
+#
+#   make compare-up
+# or:
+#   docker compose -f deploy/docker-compose.yml -f deploy/docker-compose.ports-updated.yml \
+#     --env-file config/.env.compose-updated -p geoaicubes-updated up -d --build
+#
+# Pair with config/.env.compose-updated (GEOAICUBES_COMPOSE_LOCAL__ROOT=/data/updated).
+
+# Compose merges list fields by appending — use !override or the base stack ports leak through.
+services:
+  minio:
+    ports: !override
+      - "9010:9000"
+      - "9011:9001"
+  api:
+    ports: !override
+      - "8001:8000"
+  ui:
+    build:
+      args:
+        VITE_API_BASE_URL: http://localhost:8001
+    environment:
+      VITE_API_BASE_URL: http://localhost:8001
+    ports: !override
+      - "5174:5173"

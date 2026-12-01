@@ -64,6 +64,19 @@ class RenderCapability(BaseModel):
     primary: bool = False
 
 
+class InventoryLevel(BaseModel):
+    """One resolution level available for tiling.
+
+    ``group`` is ``None`` for the base array, otherwise the zarr group to pass as
+    ``?group=`` (or leave unset so the API picks it from the zoom).
+    """
+
+    name: str
+    group: str | None = None
+    resolution: float = Field(description="metres per pixel")
+    factor: int = 1
+
+
 class ZarrStoreInventory(BaseModel):
     id: str
     uri: str
@@ -79,6 +92,10 @@ class ZarrStoreInventory(BaseModel):
     chunks: dict[str, dict[str, int]]
     tile_url_template: dict[str, str]
     render_capabilities: dict[str, RenderCapability] = Field(default_factory=dict)
+    levels: list[InventoryLevel] = Field(
+        default_factory=list,
+        description="Resolution levels; empty when the store has no overviews",
+    )
 
 
 class ZarrInventoryList(BaseModel):

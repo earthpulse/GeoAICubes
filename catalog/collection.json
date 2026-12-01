@@ -1,0 +1,72 @@
+{
+  "type": "Collection",
+  "stac_version": "1.1.0",
+  "stac_extensions": [],
+  "id": "geoaicubes-demo",
+  "title": "GeoAICubes",
+  "description": "EarthPulse GeoAICubes demo cubes (ICGC).",
+  "license": "other",
+  "extent": {
+    "spatial": {
+      "bbox": [
+        [
+          2.1209312,
+          41.6501038,
+          2.5076077,
+          41.8289244
+        ]
+      ]
+    },
+    "temporal": {
+      "interval": [
+        [
+          "2023-01-01T00:00:00Z",
+          "2025-10-01T00:00:00Z"
+        ]
+      ]
+    }
+  },
+  "summaries": {
+    "gsd": {
+      "minimum": 0.25,
+      "maximum": 10.0
+    }
+  },
+  "links": [
+    {
+      "rel": "self",
+      "href": "http://localhost:8000/api/v1/stac/collection.json",
+      "type": "application/json"
+    },
+    {
+      "rel": "root",
+      "href": "http://localhost:8000/api/v1/stac/catalog.json",
+      "type": "application/json"
+    },
+    {
+      "rel": "parent",
+      "href": "http://localhost:8000/api/v1/stac/catalog.json",
+      "type": "application/json"
+    },
+    {
+      "rel": "item",
+      "href": "http://localhost:8000/api/v1/stac/items/GeoDataCube_cobertes-sol-v1r0-2023.json",
+      "type": "application/geo+json"
+    },
+    {
+      "rel": "item",
+      "href": "http://localhost:8000/api/v1/stac/items/Geodatacube_S22024_2025.json",
+      "type": "application/geo+json"
+    },
+    {
+      "rel": "item",
+      "href": "http://localhost:8000/api/v1/stac/items/Geodatacube_nDSM_2024_2025.json",
+      "type": "application/geo+json"
+    },
+    {
+      "rel": "item",
+      "href": "http://localhost:8000/api/v1/stac/items/Geodatacube_orto_2024_2025.json",
+      "type": "application/geo+json"
+    }
+  ]
+}

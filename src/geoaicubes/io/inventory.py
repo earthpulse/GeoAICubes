@@ -14,6 +14,7 @@ import xarray as xr
 
 from geoaicubes.api.schemas.inventory import (
     InventoryExtent,
+    InventoryLevel,
     InventoryTime,
     InventoryVariable,
     ZarrInventoryList,
@@ -88,9 +89,7 @@ def _discover_s3(access: StoreAccess) -> list[str]:
 def introspect_store(store_id: str, access: StoreAccess) -> ZarrStoreInventory:
     uri = access.store_s3_uri(store_id)
     path = (
-        uri
-        if access.mode == "s3"
-        else access.local.store_host_path(store_id)  # type: ignore[union-attr]
+        uri if access.mode == "s3" else access.local.store_host_path(store_id)  # type: ignore[union-attr]
     )
     try:
         ds = _open_dataset(access, store_id)
@@ -152,6 +151,7 @@ def _build_ok_inventory(
         chunks=chunks,
         tile_url_template=tile_url_template,
         render_capabilities=render_capabilities,
+        levels=[InventoryLevel(**lv) for lv in _store_levels(store_id, access)],
     )
 
 
@@ -219,6 +219,16 @@ def extract_crs(ds: xr.Dataset) -> str | None:
 
 
 def _crs_from_wkt(wkt: str) -> str | None:
+    """EPSG code from a WKT string, or ``None`` when it names no usable CRS.
+
+    An engineering CRS (``LOCAL_CS``) has a name but no datum or ellipsoid, so PROJ
+    cannot transform to or from it. Its label often *looks* like a real CRS - the demo
+    ``nDSM`` store says "ETRS89 / UTM zone 31N" - so matching on the label alone
+    reports a CRS the data cannot actually be reprojected from, which is worse than
+    reporting nothing.
+    """
+    if wkt.strip().upper().startswith(("LOCAL_CS", "ENGCRS", "ENGINEERINGCRS")):
+        return None
     for label, epsg in _WKT_CRS_ALIASES.items():
         if label in wkt:
             return epsg
@@ -375,6 +385,12 @@ def _tile_templates(
     dataset_url = quote(_tile_dataset_url(store_id, uri, path, access), safe="")
     crs_sel = f"&coord_crs={quote(crs, safe='')}" if crs else ""
 
+    # Advertise the pyramid so the viewer can pick a level per zoom. The template
+    # itself stays zoom-agnostic: {z} is filled in by the client, and the API resolves
+    # the level from it.
+    levels = _store_levels(store_id, access)
+    level_q = "&auto_level=true" if levels else ""
+
     templates: dict[str, str] = {}
     for name in sorted(ds.data_vars):
         da = ds[name]
@@ -387,11 +403,58 @@ def _tile_templates(
         time_label = time_info.start if time_info else None
         vis_pairs = titiler_query_from_defaults(cap, time_label=time_label)
         vis_q = encode_query_pairs(vis_pairs)
-        query = f"url={dataset_url}&variable={variable}&{vis_q}{crs_sel}"
+        query = f"url={dataset_url}&variable={variable}&{vis_q}{crs_sel}{level_q}"
         templates[name] = (
             f"{TILE_URL_PREFIX}/tiles/{TILE_MATRIX_SET}/{{z}}/{{x}}/{{y}}.png?{query}"
         )
     return templates
+
+
+def _store_levels(store_id: str, access: StoreAccess) -> list[dict[str, object]]:
+    """Resolution levels available for a store, for inventory consumers.
+
+    Empty for a store without a pyramid, which callers read as "serve L0 only".
+    """
+    from geoaicubes.io.levels import base_level, level_for_group
+    from geoaicubes.io.store_cache import overview_groups
+
+    try:
+        target = access.store_open_target(store_id)
+    except Exception:
+        return []
+    if not is_remote_target(target) and not Path(target).is_dir():
+        return []
+
+    out: list[dict[str, object]] = []
+    try:
+        base = base_level(target)
+        out.append(
+            {
+                "name": base.name,
+                "group": base.group,
+                "resolution": base.resolution,
+                "factor": base.factor,
+            }
+        )
+        for group in overview_groups(target):
+            level = level_for_group(target, group)
+            if level is None:
+                continue
+            out.append(
+                {
+                    "name": level.name,
+                    "group": level.group,
+                    "resolution": level.resolution,
+                    "factor": level.factor,
+                }
+            )
+    except Exception:
+        return []
+    return out
+
+
+def is_remote_target(target: str | Path) -> bool:
+    return isinstance(target, str) and "://" in target
 
 
 def get_store_inventory(

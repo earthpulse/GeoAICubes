@@ -1,0 +1,288 @@
+{
+  "type": "Feature",
+  "stac_version": "1.1.0",
+  "stac_extensions": [
+    "https://stac-extensions.github.io/datacube/v2.3.0/schema.json",
+    "https://stac-extensions.github.io/eo/v2.0.0/schema.json",
+    "https://stac-extensions.github.io/projection/v2.1.0/schema.json",
+    "https://stac-extensions.github.io/raster/v2.0.0/schema.json",
+    "https://stac-extensions.github.io/render/v2.1.0/schema.json",
+    "https://stac-extensions.github.io/web-map-links/v1.3.0/schema.json"
+  ],
+  "id": "Geodatacube_orto_2024_2025",
+  "collection": "geoaicubes-demo",
+  "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+      [
+        [
+          2.1233353,
+          41.6501038
+        ],
+        [
+          2.5076077,
+          41.6523923
+        ],
+        [
+          2.5062572,
+          41.8289244
+        ],
+        [
+          2.1209312,
+          41.8266218
+        ],
+        [
+          2.1233353,
+          41.6501038
+        ]
+      ]
+    ]
+  },
+  "bbox": [
+    2.1209312,
+    41.6501038,
+    2.5076077,
+    41.8289244
+  ],
+  "properties": {
+    "title": "Geodatacube_orto_2024_2025",
+    "description": "Zarr cube Geodatacube_orto_2024_2025",
+    "datetime": null,
+    "start_datetime": "2024-01-01T00:00:00Z",
+    "end_datetime": "2025-01-01T00:00:00Z",
+    "proj:code": "EPSG:25831",
+    "proj:shape": [
+      78400,
+      128000
+    ],
+    "proj:transform": [
+      0.25,
+      0.0,
+      427000.0,
+      0.0,
+      -0.25,
+      4630900.0,
+      0.0,
+      0.0,
+      1.0
+    ],
+    "proj:bbox": [
+      427000.0,
+      4611300.0,
+      459000.0,
+      4630900.0
+    ],
+    "proj:centroid": {
+      "lon": 2.314533,
+      "lat": 41.739511
+    },
+    "gsd": 0.25,
+    "cube:dimensions": {
+      "x": {
+        "type": "spatial",
+        "axis": "x",
+        "extent": [
+          427000.0,
+          459000.0
+        ],
+        "step": 0.25,
+        "reference_system": 25831
+      },
+      "y": {
+        "type": "spatial",
+        "axis": "y",
+        "extent": [
+          4611300.0,
+          4630900.0
+        ],
+        "step": 0.25,
+        "reference_system": 25831
+      },
+      "time": {
+        "type": "temporal",
+        "extent": [
+          "2024-01-01T00:00:00Z",
+          "2025-01-01T00:00:00Z"
+        ],
+        "values": [
+          "2024-01-01T00:00:00Z",
+          "2025-01-01T00:00:00Z"
+        ],
+        "count": 2
+      },
+      "bands": {
+        "type": "other",
+        "values": [
+          "RED",
+          "GRN",
+          "BLU",
+          "NIR"
+        ],
+        "description": "Band labels, in storage order",
+        "count": 4
+      }
+    },
+    "cube:variables": {
+      "data": {
+        "type": "data",
+        "dimensions": [
+          "time",
+          "bands",
+          "y",
+          "x"
+        ]
+      }
+    },
+    "renders": {
+      "visual": {
+        "assets": [
+          "data"
+        ],
+        "title": "Visual",
+        "bidx": [
+          1,
+          2,
+          3
+        ],
+        "rescale": [
+          [
+            17.0,
+            233.0
+          ],
+          [
+            21.0,
+            218.0
+          ],
+          [
+            6.0,
+            196.0
+          ]
+        ]
+      }
+    }
+  },
+  "assets": {
+    "data": {
+      "href": "http://localhost:8000/data/optimised/Geodatacube_orto_2024_2025.zarr/",
+      "type": "application/vnd.zarr; version=3",
+      "title": "Optimised Zarr (GeoZarr multiscales)",
+      "roles": [
+        "data"
+      ],
+      "proj:code": "EPSG:25831",
+      "proj:shape": [
+        78400,
+        128000
+      ],
+      "proj:transform": [
+        0.25,
+        0.0,
+        427000.0,
+        0.0,
+        -0.25,
+        4630900.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "proj:bbox": [
+        427000.0,
+        4611300.0,
+        459000.0,
+        4630900.0
+      ],
+      "raster:spatial_resolution": 0.25,
+      "bands": [
+        {
+          "name": "RED",
+          "eo:common_name": "red",
+          "data_type": "uint8",
+          "statistics": {
+            "minimum": 17.0,
+            "maximum": 233.0
+          }
+        },
+        {
+          "name": "GRN",
+          "eo:common_name": "green",
+          "data_type": "uint8",
+          "statistics": {
+            "minimum": 21.0,
+            "maximum": 218.0
+          }
+        },
+        {
+          "name": "BLU",
+          "eo:common_name": "blue",
+          "data_type": "uint8",
+          "statistics": {
+            "minimum": 6.0,
+            "maximum": 196.0
+          }
+        },
+        {
+          "name": "NIR",
+          "eo:common_name": "nir",
+          "data_type": "uint8",
+          "statistics": {
+            "minimum": 28.0,
+            "maximum": 246.0
+          }
+        }
+      ],
+      "renders": {
+        "visual": {
+          "title": "Visual",
+          "bidx": [
+            1,
+            2,
+            3
+          ],
+          "rescale": [
+            [
+              17.0,
+              233.0
+            ],
+            [
+              21.0,
+              218.0
+            ],
+            [
+              6.0,
+              196.0
+            ]
+          ]
+        }
+      }
+    }
+  },
+  "links": [
+    {
+      "rel": "self",
+      "href": "http://localhost:8000/api/v1/stac/items/Geodatacube_orto_2024_2025.json",
+      "type": "application/geo+json"
+    },
+    {
+      "rel": "root",
+      "href": "http://localhost:8000/api/v1/stac/catalog.json",
+      "type": "application/json"
+    },
+    {
+      "rel": "parent",
+      "href": "http://localhost:8000/api/v1/stac/collection.json",
+      "type": "application/json"
+    },
+    {
+      "rel": "collection",
+      "href": "http://localhost:8000/api/v1/stac/collection.json",
+      "type": "application/json"
+    },
+    {
+      "rel": "xyz",
+      "href": "http://localhost:8000/tiles/zarr/tiles/WebMercatorQuad/{z}/{x}/{y}.png?url=http%3A%2F%2Flocalhost%3A8000%2Fdata%2Foptimised%2FGeodatacube_orto_2024_2025.zarr%2F&variable=data&sel=bands=RED&sel=bands=GRN&sel=bands=BLU&sel=time=2024-01-01T00:00:00Z&bidx=1&bidx=2&bidx=3&rescale=17,233&rescale=21,218&rescale=6,196&coord_crs=EPSG%3A25831&auto_level=true",
+      "type": "image/png",
+      "title": "TiTiler XYZ (auto level)",
+      "render": "visual"
+    }
+  ]
+}

@@ -1,3 +1,6 @@
+# Default single stack (project name geoaicubes, data/optimised via config/.env.example).
+# Parallel compare: config/.env.compose-*, deploy/docker-compose.ports-updated.yml,
+# projects geoaicubes-optimised / geoaicubes-updated — README.md § Side-by-side compare stacks.
 name: geoaicubes
 
 services:

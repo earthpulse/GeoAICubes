@@ -1,0 +1,368 @@
+{
+  "type": "Feature",
+  "stac_version": "1.1.0",
+  "stac_extensions": [
+    "https://stac-extensions.github.io/datacube/v2.3.0/schema.json",
+    "https://stac-extensions.github.io/eo/v2.0.0/schema.json",
+    "https://stac-extensions.github.io/projection/v2.1.0/schema.json",
+    "https://stac-extensions.github.io/raster/v2.0.0/schema.json",
+    "https://stac-extensions.github.io/render/v2.1.0/schema.json",
+    "https://stac-extensions.github.io/web-map-links/v1.3.0/schema.json"
+  ],
+  "id": "Geodatacube_S22024_2025",
+  "collection": "geoaicubes-demo",
+  "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+      [
+        [
+          2.1233353,
+          41.6501038
+        ],
+        [
+          2.5076077,
+          41.6523923
+        ],
+        [
+          2.5062572,
+          41.8289244
+        ],
+        [
+          2.1209312,
+          41.8266217
+        ],
+        [
+          2.1233353,
+          41.6501038
+        ]
+      ]
+    ]
+  },
+  "bbox": [
+    2.1209312,
+    41.6501038,
+    2.5076077,
+    41.8289244
+  ],
+  "properties": {
+    "title": "Geodatacube_S22024_2025",
+    "description": "Zarr cube Geodatacube_S22024_2025",
+    "datetime": null,
+    "start_datetime": "2024-01-01T00:00:00Z",
+    "end_datetime": "2025-10-01T00:00:00Z",
+    "proj:code": "EPSG:32631",
+    "proj:shape": [
+      1960,
+      3200
+    ],
+    "proj:transform": [
+      10.0,
+      0.0,
+      427000.0,
+      0.0,
+      -10.0,
+      4630900.0,
+      0.0,
+      0.0,
+      1.0
+    ],
+    "proj:bbox": [
+      427000.0,
+      4611300.0,
+      459000.0,
+      4630900.0
+    ],
+    "proj:centroid": {
+      "lon": 2.314533,
+      "lat": 41.739511
+    },
+    "gsd": 10.0,
+    "cube:dimensions": {
+      "x": {
+        "type": "spatial",
+        "axis": "x",
+        "extent": [
+          427000.0,
+          459000.0
+        ],
+        "step": 10.0,
+        "reference_system": 32631
+      },
+      "y": {
+        "type": "spatial",
+        "axis": "y",
+        "extent": [
+          4611300.0,
+          4630900.0
+        ],
+        "step": 10.0,
+        "reference_system": 32631
+      },
+      "time": {
+        "type": "temporal",
+        "extent": [
+          "2024-01-01T00:00:00Z",
+          "2025-10-01T00:00:00Z"
+        ],
+        "values": [
+          "2024-01-01T00:00:00Z",
+          "2024-02-01T00:00:00Z",
+          "2024-03-01T00:00:00Z",
+          "2024-04-01T00:00:00Z",
+          "2024-05-01T00:00:00Z",
+          "2024-06-01T00:00:00Z",
+          "2024-07-01T00:00:00Z",
+          "2024-08-01T00:00:00Z",
+          "2024-09-01T00:00:00Z",
+          "2024-10-01T00:00:00Z",
+          "2024-11-01T00:00:00Z",
+          "2024-12-01T00:00:00Z",
+          "2025-01-01T00:00:00Z",
+          "2025-02-01T00:00:00Z",
+          "2025-03-01T00:00:00Z",
+          "2025-04-01T00:00:00Z",
+          "2025-05-01T00:00:00Z",
+          "2025-06-01T00:00:00Z",
+          "2025-07-01T00:00:00Z",
+          "2025-08-01T00:00:00Z",
+          "2025-09-01T00:00:00Z",
+          "2025-10-01T00:00:00Z"
+        ],
+        "count": 22
+      },
+      "bands": {
+        "type": "other",
+        "values": [
+          "B02",
+          "B03",
+          "B04",
+          "B05",
+          "B06",
+          "B07",
+          "B08",
+          "B8A",
+          "B11",
+          "B12"
+        ],
+        "description": "Band labels, in storage order",
+        "count": 10
+      }
+    },
+    "cube:variables": {
+      "data": {
+        "type": "data",
+        "dimensions": [
+          "time",
+          "bands",
+          "y",
+          "x"
+        ]
+      }
+    },
+    "renders": {
+      "visual": {
+        "assets": [
+          "data"
+        ],
+        "title": "Visual",
+        "bidx": [
+          3,
+          2,
+          1
+        ],
+        "rescale": [
+          [
+            1.0,
+            1560.0
+          ],
+          [
+            1.0,
+            1350.0
+          ],
+          [
+            1.0,
+            1274.0
+          ]
+        ]
+      }
+    }
+  },
+  "assets": {
+    "data": {
+      "href": "http://localhost:8000/data/optimised/Geodatacube_S22024_2025.zarr/",
+      "type": "application/vnd.zarr; version=3",
+      "title": "Optimised Zarr (GeoZarr multiscales)",
+      "roles": [
+        "data"
+      ],
+      "proj:code": "EPSG:32631",
+      "proj:shape": [
+        1960,
+        3200
+      ],
+      "proj:transform": [
+        10.0,
+        0.0,
+        427000.0,
+        0.0,
+        -10.0,
+        4630900.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "proj:bbox": [
+        427000.0,
+        4611300.0,
+        459000.0,
+        4630900.0
+      ],
+      "raster:spatial_resolution": 10.0,
+      "bands": [
+        {
+          "name": "B02",
+          "eo:common_name": "blue",
+          "data_type": "uint16",
+          "statistics": {
+            "minimum": 1.0,
+            "maximum": 1274.0
+          }
+        },
+        {
+          "name": "B03",
+          "eo:common_name": "green",
+          "data_type": "uint16",
+          "statistics": {
+            "minimum": 1.0,
+            "maximum": 1350.0
+          }
+        },
+        {
+          "name": "B04",
+          "eo:common_name": "red",
+          "data_type": "uint16",
+          "statistics": {
+            "minimum": 1.0,
+            "maximum": 1560.0
+          }
+        },
+        {
+          "name": "B05",
+          "eo:common_name": "rededge",
+          "data_type": "uint16",
+          "statistics": {
+            "minimum": 44.0,
+            "maximum": 1767.0
+          }
+        },
+        {
+          "name": "B06",
+          "eo:common_name": "rededge",
+          "data_type": "uint16",
+          "statistics": {
+            "minimum": 383.0,
+            "maximum": 3141.0
+          }
+        },
+        {
+          "name": "B07",
+          "eo:common_name": "rededge",
+          "data_type": "uint16",
+          "statistics": {
+            "minimum": 517.0,
+            "maximum": 3741.0
+          }
+        },
+        {
+          "name": "B08",
+          "eo:common_name": "nir",
+          "data_type": "uint16",
+          "statistics": {
+            "minimum": 482.0,
+            "maximum": 4572.0
+          }
+        },
+        {
+          "name": "B8A",
+          "eo:common_name": "nir08",
+          "data_type": "uint16",
+          "statistics": {
+            "minimum": 564.0,
+            "maximum": 4119.0
+          }
+        },
+        {
+          "name": "B11",
+          "eo:common_name": "swir16",
+          "data_type": "uint16",
+          "statistics": {
+            "minimum": 217.0,
+            "maximum": 2666.0
+          }
+        },
+        {
+          "name": "B12",
+          "eo:common_name": "swir22",
+          "data_type": "uint16",
+          "statistics": {
+            "minimum": 99.0,
+            "maximum": 1961.0
+          }
+        }
+      ],
+      "renders": {
+        "visual": {
+          "title": "Visual",
+          "bidx": [
+            3,
+            2,
+            1
+          ],
+          "rescale": [
+            [
+              1.0,
+              1560.0
+            ],
+            [
+              1.0,
+              1350.0
+            ],
+            [
+              1.0,
+              1274.0
+            ]
+          ]
+        }
+      }
+    }
+  },
+  "links": [
+    {
+      "rel": "self",
+      "href": "http://localhost:8000/api/v1/stac/items/Geodatacube_S22024_2025.json",
+      "type": "application/geo+json"
+    },
+    {
+      "rel": "root",
+      "href": "http://localhost:8000/api/v1/stac/catalog.json",
+      "type": "application/json"
+    },
+    {
+      "rel": "parent",
+      "href": "http://localhost:8000/api/v1/stac/collection.json",
+      "type": "application/json"
+    },
+    {
+      "rel": "collection",
+      "href": "http://localhost:8000/api/v1/stac/collection.json",
+      "type": "application/json"
+    },
+    {
+      "rel": "xyz",
+      "href": "http://localhost:8000/tiles/zarr/tiles/WebMercatorQuad/{z}/{x}/{y}.png?url=http%3A%2F%2Flocalhost%3A8000%2Fdata%2Foptimised%2FGeodatacube_S22024_2025.zarr%2F&variable=data&sel=bands=B04&sel=bands=B03&sel=bands=B02&sel=time=2024-01-01T00:00:00Z&bidx=1&bidx=2&bidx=3&rescale=1,1560&rescale=1,1350&rescale=1,1274&coord_crs=EPSG%3A32631&auto_level=true",
+      "type": "image/png",
+      "title": "TiTiler XYZ (auto level)",
+      "render": "visual"
+    }
+  ]
+}

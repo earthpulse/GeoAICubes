@@ -23,6 +23,8 @@ Set `VITE_API_BASE_URL` before `bun run build` when the API is not at `http://lo
 
 **Compose dev:** `deploy/docker-compose.yml` bind-mounts this directory into the UI service (Vite HMR). Rebuild the UI image only when `package.json` / `bun.lock` change; then `docker compose exec ui bun install` if needed.
 
+**Compare stacks:** `make compare-up` runs two viewers — http://localhost:5173 (optimised API :8000) and http://localhost:5174 (updated API :8001). Details in repo root `README.md` (Side-by-side compare stacks).
+
 ## Workflow test
 
 Terminal: **`make up`** · Cursor: **`/test`** (browser on http://localhost:5173/, one screenshot).

@@ -1,0 +1,232 @@
+"""Choose which resolution level a tile request should read.
+
+Overviews in a Zarr store are inert until the tiler asks for them:
+``rio_tiler.io.xarray.XarrayReader`` has no multiscale support and always reads the
+array it is handed. Measured on ``orto``, one z13 tile:
+
+    level        latency    round-trips      bytes
+    L0 0.25 m     3268 ms           1800    795.7 MB
+    L8 2 m         362 ms            144     11.9 MB
+    L64 16 m        60 ms              8      0.66 MB
+
+So the win is real but only exists once something maps zoom -> level. That is what this
+module does, for both the HTTP tiler and any direct caller.
+
+The rule is resolution-driven, not "always pick the coarsest": a level is usable when
+its ground resolution is at least as fine as the tile's, so the renderer downsamples a
+little rather than upsampling a lot.
+"""
+
+from __future__ import annotations
+
+import logging
+import math
+from dataclasses import dataclass
+from pathlib import Path
+
+logger = logging.getLogger(__name__)
+
+WEB_MERCATOR_HALF_WORLD = 20037508.342789244
+
+
+def tile_resolution_m(zoom: int, tile_size: int = 256) -> float:
+    """Ground resolution of one pixel in a Web Mercator tile, in metres.
+
+    Exact at the equator and increasingly fine towards the poles, which only makes the
+    choice conservative in the safe direction (a finer level than strictly needed).
+    """
+    return (2 * WEB_MERCATOR_HALF_WORLD) / (tile_size * 2**zoom)
+
+
+@dataclass(frozen=True)
+class Level:
+    """One available resolution level of a store."""
+
+    name: str
+    group: str | None  # None for the base array at the root
+    resolution: float  # metres per pixel
+    factor: int = 1
+
+    @property
+    def is_base(self) -> bool:
+        return self.group is None
+
+
+def select_level(
+    levels: list[Level],
+    *,
+    zoom: int,
+    tile_size: int = 256,
+    prefer: str = "finer",
+) -> Level:
+    """Pick the level to serve for *zoom*.
+
+    ``prefer="finer"`` picks the coarsest level that is still at least as fine as the
+    tile (the safe default: no visible softening). ``prefer="cheapest"`` picks the
+    coarsest level regardless, which is faster and visibly softer.
+
+    Falls back to the base level if no level qualifies, so a store without overviews
+    behaves exactly as before.
+    """
+    if not levels:
+        msg = "no levels to choose from"
+        raise ValueError(msg)
+
+    base = next((lv for lv in levels if lv.is_base), min(levels, key=_factor))
+    target = tile_resolution_m(zoom, tile_size)
+
+    ordered = sorted(levels, key=lambda lv: lv.resolution)  # finest first
+    if prefer == "cheapest":
+        # Coarsest that is not so coarse it upsamples beyond the tile target.
+        eligible = [lv for lv in ordered if lv.resolution <= target] or [base]
+        return eligible[-1]
+
+    # "finer": coarsest level whose pixels are still finer than the output.
+    finer = [lv for lv in ordered if lv.resolution <= target]
+    return finer[-1] if finer else base
+
+
+def _factor(level: Level) -> int:
+    return level.factor
+
+
+def level_from_query(
+    store: str | Path,
+    *,
+    zoom: int,
+    tile_size: int = 256,
+    enabled: bool = True,
+    prefer: str = "finer",
+) -> Level | None:
+    """Resolve the level for a store and zoom, or ``None`` when disabled.
+
+    Returns ``None`` rather than raising when the store has no pyramid: the caller then
+    leaves ``group`` unset and the base array is served, exactly as before this existed.
+
+    Prefers the GeoZarr ``multiscales.layout`` when present - one metadata read that
+    carries each level's resolution - and falls back to scanning groups. The fallback
+    matters because a store built before GeoZarr metadata existed still has to serve.
+    """
+    if not enabled:
+        return None
+
+    layout_levels = _levels_from_layout(store)
+    if layout_levels is not None:
+        return _choose(layout_levels, zoom=zoom, tile_size=tile_size, prefer=prefer)
+
+    from geoaicubes.io.store_cache import overview_groups
+
+    groups = overview_groups(store)
+    if not groups:
+        return None
+    levels = [level_for_group(store, g) for g in groups]
+    levels = [lv for lv in levels if lv is not None]
+    if not levels:
+        return None
+    return _choose(
+        [base_level(store), *levels], zoom=zoom, tile_size=tile_size, prefer=prefer
+    )
+
+
+def _choose(
+    levels: list[Level], *, zoom: int, tile_size: int, prefer: str
+) -> Level | None:
+    chosen = select_level(levels, zoom=zoom, tile_size=tile_size, prefer=prefer)
+    return None if chosen.is_base else chosen
+
+
+def _levels_from_layout(store: str | Path) -> list[Level] | None:
+    """Levels from GeoZarr ``multiscales.layout``, or ``None`` if absent.
+
+    Reads only the root group's attributes. The absolute ``spatial:transform`` on each
+    entry gives the resolution directly, so no level has to be opened.
+    """
+    try:
+        from geoaicubes.io.geozarr import load_layout
+
+        layout = load_layout(store)
+    except Exception:
+        return None
+    if not layout:
+        return None
+
+    out: list[Level] = []
+    for entry in layout:
+        asset = str(entry.get("asset") or "")
+        affine = entry.get("spatial:transform")
+        if not asset or not isinstance(affine, list) or len(affine) < 6:
+            continue
+        try:
+            # GDAL order: [dx, 0, x0, 0, dy, y0]; resolution is index 0.
+            res = abs(float(affine[0]))
+        except (TypeError, ValueError):
+            continue
+        if res <= 0:
+            continue
+        # The root of the pyramid is the entry nothing else derives from.
+        is_root = entry.get("derived_from") is None
+        out.append(
+            Level(
+                name="L0" if is_root else asset,
+                group=None if is_root else asset,
+                resolution=res,
+                factor=1 if is_root else _factor_from_asset(asset),
+            )
+        )
+    return out or None
+
+
+def _factor_from_asset(asset: str) -> int:
+    leaf = asset.rsplit("/", 1)[-1]
+    if leaf.startswith("L") and leaf[1:].isdigit():
+        return int(leaf[1:])
+    return 1
+
+
+def base_level(store: str | Path) -> Level:
+    """The root array's own resolution, read from its coordinates."""
+    res = _resolution_of_group(store, None)
+    return Level(name="L0", group=None, resolution=res, factor=1)
+
+
+def level_for_group(store: str | Path, group: str) -> Level | None:
+    """Build a :class:`Level` for one ``overviews/L<n>`` group."""
+    factor = _factor_from_group(group)
+    res = _resolution_of_group(store, group)
+    if res <= 0:
+        return None
+    return Level(name=f"L{factor}", group=group, resolution=res, factor=factor)
+
+
+def _factor_from_group(group: str) -> int:
+    leaf = group.rsplit("/", 1)[-1]
+    if leaf.startswith("L") and leaf[1:].isdigit():
+        return int(leaf[1:])
+    return 0
+
+
+def _resolution_of_group(store: str | Path, group: str | None) -> float:
+    """Metres per pixel, from the x coordinate step. 0.0 when unreadable.
+
+    Read with ``consolidated=False``: this is called right after a level is written,
+    when the root metadata has not been refreshed yet.
+    """
+    import numpy as np
+    import xarray as xr
+
+    from geoaicubes.io.store_cache import build_store
+
+    try:
+        ds = xr.open_zarr(
+            build_store(store), group=group, consolidated=False, chunks=None
+        )
+        try:
+            if "x" not in ds.coords or ds.sizes.get("x", 0) < 2:
+                return 0.0
+            step = float(np.abs(ds["x"].values[1] - ds["x"].values[0]))
+        finally:
+            ds.close()
+    except Exception:
+        logger.debug("could not read resolution for %s group=%s", store, group)
+        return 0.0
+    return step if math.isfinite(step) and step > 0 else 0.0
