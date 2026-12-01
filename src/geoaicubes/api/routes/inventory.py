@@ -19,7 +19,7 @@ def list_zarr_stores() -> ZarrInventoryList:
 @router.get("/inventory/zarr/{store_id}", response_model=ZarrStoreInventory)
 def get_zarr_store(store_id: str) -> ZarrStoreInventory:
     """Return inventory for one store id (basename including ``.zarr``)."""
-    store = get_store_inventory(store_id)
+    store = get_store_inventory(store_id, probe_reads=True)
     if store is None:
         raise HTTPException(status_code=404, detail=f"Unknown Zarr store: {store_id}")
     return store

@@ -34,10 +34,25 @@ _DEFAULT_CORS_ORIGINS = (
 
 
 def cors_allow_origins() -> list[str]:
+    """Allowed browser origins for CORS.
+
+    ``GEOAICUBES_CORS_ORIGINS`` adds deploy-specific origins (Compose, staging).
+    Local dev defaults (``localhost`` and ``127.0.0.1`` on viewer ports) are always
+    included too — Vite shows both URLs and they are different origins to the browser.
+    """
     raw = os.environ.get("GEOAICUBES_CORS_ORIGINS", "").strip()
-    if not raw:
+    from_env = (
+        [part.strip() for part in raw.split(",") if part.strip()] if raw else []
+    )
+    if not from_env:
         return list(_DEFAULT_CORS_ORIGINS)
-    return [part.strip() for part in raw.split(",") if part.strip()]
+    seen: set[str] = set()
+    merged: list[str] = []
+    for origin in (*from_env, *_DEFAULT_CORS_ORIGINS):
+        if origin not in seen:
+            seen.add(origin)
+            merged.append(origin)
+    return merged
 
 
 def _serve_stac_api() -> bool:

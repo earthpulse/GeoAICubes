@@ -53,6 +53,7 @@ export interface InventoryState {
   stores: ZarrStoreInventory[]
   mapLayers: MapLayer[]
   selectedStoreId: string | null
+  selectedLayerId: string | null
   inventoryError: string | null
   inventoryLoading: boolean
   timeIndexByStore: Record<string, number>
@@ -62,6 +63,7 @@ export function createInventoryState(apiBase: string): InventoryState {
   let stores = $state<ZarrStoreInventory[]>([])
   let mapLayers = $state<MapLayer[]>([])
   let selectedStoreId = $state<string | null>(null)
+  let selectedLayerId = $state<string | null>(null)
   let inventoryError = $state<string | null>(null)
   let inventoryLoading = $state(true)
   let timeIndexByStore = $state<Record<string, number>>({})
@@ -73,7 +75,6 @@ export function createInventoryState(apiBase: string): InventoryState {
       const list = await fetchInventory(apiBase)
       stores = list.stores
       mapLayers = buildMapLayers(stores)
-      selectedStoreId = defaultSelectedStoreId(stores)
       const nextTime: Record<string, number> = { ...timeIndexByStore }
       for (const s of stores) {
         if (nextTime[s.id] === undefined) {
@@ -81,14 +82,48 @@ export function createInventoryState(apiBase: string): InventoryState {
         }
       }
       timeIndexByStore = nextTime
+      const firstRenderable = mapLayers.find(
+        (l) => l.status === 'ok' && l.variable && l.tileUrlTemplate,
+      )
+      if (firstRenderable) {
+        applyLayerSelection(firstRenderable.layerId)
+      } else {
+        selectedStoreId = defaultSelectedStoreId(stores)
+        selectedLayerId =
+          mapLayers.find((l) => l.storeId === selectedStoreId)?.layerId ?? null
+        mapLayers = mapLayers.map((layer) => ({ ...layer, visible: false }))
+      }
       await enrichTimeValuesWhereNeeded()
+      if (selectedStoreId) {
+        void enrichStoreProfile(selectedStoreId)
+      }
     } catch (e) {
       inventoryError = e instanceof Error ? e.message : String(e)
       stores = []
       mapLayers = []
       selectedStoreId = null
+      selectedLayerId = null
     } finally {
       inventoryLoading = false
+    }
+  }
+
+  async function enrichStoreProfile(storeId: string) {
+    const current = stores.find((s) => s.id === storeId)
+    if (!current || current.status !== 'ok') {
+      return
+    }
+    if (current.performance?.probe != null) {
+      return
+    }
+    try {
+      const detail = await fetchStore(apiBase, storeId)
+      stores = stores.map((row) => (row.id === storeId ? detail : row))
+      mapLayers = mapLayers.map((layer) =>
+        layer.storeId === storeId ? { ...layer, store: detail } : layer,
+      )
+    } catch {
+      /* list payload is enough for map */
     }
   }
 
@@ -117,14 +152,27 @@ export function createInventoryState(apiBase: string): InventoryState {
     await Promise.all(tasks)
   }
 
-  function selectStore(storeId: string) {
-    selectedStoreId = storeId
+  function layerIsRenderable(layer: MapLayer): boolean {
+    return layer.status === 'ok' && Boolean(layer.tileUrlTemplate && layer.variable)
   }
 
-  function toggleLayerVisibility(layerId: string) {
-    mapLayers = mapLayers.map((layer) =>
-      layer.layerId === layerId ? { ...layer, visible: !layer.visible } : layer,
-    )
+  function applyLayerSelection(layerId: string) {
+    const target = mapLayers.find((l) => l.layerId === layerId)
+    if (!target) {
+      return
+    }
+    selectedStoreId = target.storeId
+    selectedLayerId = layerId
+    const showOnMap = layerIsRenderable(target)
+    mapLayers = mapLayers.map((layer) => ({
+      ...layer,
+      visible: showOnMap && layer.layerId === layerId,
+    }))
+    void enrichStoreProfile(target.storeId)
+  }
+
+  function selectLayer(layerId: string) {
+    applyLayerSelection(layerId)
   }
 
   function setTimeIndex(storeId: string, index: number) {
@@ -163,6 +211,9 @@ export function createInventoryState(apiBase: string): InventoryState {
     get selectedStoreId() {
       return selectedStoreId
     },
+    get selectedLayerId() {
+      return selectedLayerId
+    },
     get selectedStore() {
       return selected
     },
@@ -179,8 +230,7 @@ export function createInventoryState(apiBase: string): InventoryState {
       return visibleLayers
     },
     loadInventory,
-    selectStore,
-    toggleLayerVisibility,
+    selectLayer,
     setTimeIndex,
     setLayerRenderState,
   }

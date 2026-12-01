@@ -5,6 +5,7 @@ from __future__ import annotations
 import contextlib
 import logging
 import re
+import time
 from pathlib import Path
 from urllib.parse import quote
 
@@ -26,6 +27,10 @@ from geoaicubes.io.render import (
     infer_store_render_capabilities,
     titiler_query_from_defaults,
 )
+from geoaicubes.io.perf_inventory import (
+    build_store_performance_profile,
+    inventory_variables_with_perf,
+)
 from geoaicubes.io.s3 import get_s3_filesystem, zarr_mapper_for_uri
 
 logger = logging.getLogger(__name__)
@@ -45,10 +50,15 @@ TILE_URL_PREFIX = "/tiles/zarr"
 
 def list_zarr_inventory(
     access: StoreAccess | None = None,
+    *,
+    probe_reads: bool = False,
 ) -> ZarrInventoryList:
     cfg = access or get_store_access_from_env()
     store_ids = discover_store_ids(cfg)
-    stores = [introspect_store(store_id, cfg) for store_id in store_ids]
+    stores = [
+        introspect_store(store_id, cfg, probe_reads=probe_reads)
+        for store_id in store_ids
+    ]
     return ZarrInventoryList(stores=stores, count=len(stores))
 
 
@@ -86,15 +96,32 @@ def _discover_s3(access: StoreAccess) -> list[str]:
     return sorted(ids)
 
 
-def introspect_store(store_id: str, access: StoreAccess) -> ZarrStoreInventory:
+def introspect_store(
+    store_id: str,
+    access: StoreAccess,
+    *,
+    probe_reads: bool = False,
+) -> ZarrStoreInventory:
     uri = access.store_s3_uri(store_id)
     path = (
         uri if access.mode == "s3" else access.local.store_host_path(store_id)  # type: ignore[union-attr]
     )
     try:
+        target = access.store_open_target(store_id)
+        t0 = time.perf_counter()
         ds = _open_dataset(access, store_id)
+        open_ms = round((time.perf_counter() - t0) * 1000, 2)
         try:
-            return _build_ok_inventory(store_id, uri, path, ds, access)
+            return _build_ok_inventory(
+                store_id,
+                uri,
+                path,
+                ds,
+                access,
+                target=target,
+                open_ms=open_ms,
+                probe_reads=probe_reads,
+            )
         finally:
             with contextlib.suppress(Exception):
                 ds.close()
@@ -124,9 +151,13 @@ def _build_ok_inventory(
     path: str,
     ds: xr.Dataset,
     access: StoreAccess,
+    *,
+    target: str | Path,
+    open_ms: float,
+    probe_reads: bool,
 ) -> ZarrStoreInventory:
     dims = _dataset_dims(ds)
-    variables = _inventory_variables(ds)
+    variables = inventory_variables_with_perf(ds)
     crs = extract_crs(ds)
     extent = compute_extent(ds, crs)
     time_info = extract_time(ds)
@@ -135,6 +166,13 @@ def _build_ok_inventory(
     render_capabilities = infer_store_render_capabilities(ds, time_info)
     tile_url_template = _tile_templates(
         store_id, ds, uri, path, time_info, access, crs, render_capabilities
+    )
+    performance = build_store_performance_profile(
+        target,
+        ds,
+        access,
+        probe_reads=probe_reads,
+        open_ms=open_ms,
     )
     return ZarrStoreInventory(
         id=store_id,
@@ -152,6 +190,7 @@ def _build_ok_inventory(
         tile_url_template=tile_url_template,
         render_capabilities=render_capabilities,
         levels=[InventoryLevel(**lv) for lv in _store_levels(store_id, access)],
+        performance=performance,
     )
 
 
@@ -460,9 +499,11 @@ def is_remote_target(target: str | Path) -> bool:
 def get_store_inventory(
     store_id: str,
     access: StoreAccess | None = None,
+    *,
+    probe_reads: bool = True,
 ) -> ZarrStoreInventory | None:
     """Return one store if it exists in the current discovery set."""
     cfg = access or get_store_access_from_env()
     if store_id not in discover_store_ids(cfg):
         return None
-    return introspect_store(store_id, cfg)
+    return introspect_store(store_id, cfg, probe_reads=probe_reads)

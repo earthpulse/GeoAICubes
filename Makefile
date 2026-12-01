@@ -8,9 +8,17 @@ COMPOSE_PROJECT_OPTIMISED := geoaicubes-optimised
 
 VIEWER_DIR := apps/viewer
 
+COMPOSE_PROJECT := geoaicubes
+
 COMPOSE := docker compose -f $(COMPOSE_FILE) --env-file $(COMPOSE_ENV_FILE)
 COMPOSE_OPTIMISED := docker compose -f $(COMPOSE_FILE) --env-file $(COMPOSE_ENV_OPTIMISED) -p $(COMPOSE_PROJECT_OPTIMISED)
 COMPOSE_UPDATED := docker compose -f $(COMPOSE_FILE) -f $(COMPOSE_PORTS_UPDATED) --env-file $(COMPOSE_ENV_UPDATED) -p $(COMPOSE_PROJECT_UPDATED)
+
+# Host ports each stack publishes (see deploy/docker-compose*.yml). Checked before
+# starting so a clash fails in one line instead of leaving a half-built stack.
+PORTS_DEFAULT := 8000 5173 9000 9001
+PORTS_UPDATED := 8001 5174 9010 9011
+CHECK_PORTS := scripts/check-ports.sh
 
 # Shell-export vars from config/.env.example for native dev (CLI, API, pytest).
 RUN_WITH_ENV = set -a && . $(COMPOSE_ENV_FILE) && set +a
@@ -29,6 +37,7 @@ help:
 	@echo "  make check-notebooks   optional ruff on notebooks/"
 	@echo "  make test              pytest (tests/integration, tests/unit)"
 	@echo "  make api               FastAPI via uvicorn (reload; port from GEOAICUBES_API_PORT)"
+	@echo "                         (stop make up first — both bind :8000)"
 	@echo "  make ui                Viewer Vite dev server ($(VIEWER_DIR))"
 	@echo "  make build             Rebuild api/ui images (after Dockerfile or dep changes)"
 	@echo "  make up                docker compose up --build (foreground; streams logs here)"
@@ -67,9 +76,11 @@ build:
 	$(COMPOSE) build
 
 up:
+	@./$(CHECK_PORTS) $(COMPOSE_PROJECT) $(PORTS_DEFAULT)
 	$(COMPOSE) up
 
 up-d:
+	@./$(CHECK_PORTS) $(COMPOSE_PROJECT) $(PORTS_DEFAULT)
 	$(COMPOSE) up -d --build
 	@echo ""
 	@echo "Stack running in the background (no Vite banner in this terminal)."
@@ -94,6 +105,8 @@ down:
 	$(COMPOSE) down
 
 compare-up:
+	@./$(CHECK_PORTS) $(COMPOSE_PROJECT_OPTIMISED) $(PORTS_DEFAULT)
+	@./$(CHECK_PORTS) $(COMPOSE_PROJECT_UPDATED) $(PORTS_UPDATED)
 	$(COMPOSE_OPTIMISED) up -d --build
 	$(COMPOSE_UPDATED) up -d --build
 	@echo ""

@@ -13,6 +13,61 @@ class InventoryVariable(BaseModel):
     name: str
     dtype: str
     shape: list[int]
+    logical_mib: float | None = None
+    encoding_chunks: dict[str, int] = Field(default_factory=dict)
+    nodata: float | int | None = None
+    scale_factor: float | None = None
+    add_offset: float | None = None
+
+
+class InventoryOnDisk(BaseModel):
+    encoded_bytes: int
+    encoded_mib: float
+    file_count: int
+
+
+class InventoryZarrRoot(BaseModel):
+    zarr_format: int | None = None
+    consolidated: str | None = None
+    root_attrs_keys: list[str] = Field(default_factory=list)
+
+
+class InventoryPerfWindows(BaseModel):
+    px_256_side_m: float
+    m640_square_px: int
+
+
+class InventoryPhysicalArray(BaseModel):
+    name: str
+    shape: list[int] | None = None
+    dtype: str | None = None
+    dims: list[str] | None = None
+    chunk_shape: list[int] | None = None
+    shard_inner_chunk_shape: list[int] | None = None
+    num_chunks: int | None = None
+    fill_value: float | int | str | None = None
+    codec_names: list[str] = Field(default_factory=list)
+    compression_detail: list[str] = Field(default_factory=list)
+    logical_bytes_per_inner_chunk: int | None = None
+
+
+class InventoryProbeTimings(BaseModel):
+    first_scalar_read_ms: float | None = None
+    first_window_read_ms: float | None = None
+    first_window_logical_bytes: int | None = None
+
+
+class StorePerformanceProfile(BaseModel):
+    """Performance-oriented layout and probe data (``notebooks/utils.zarr_perf_inventory``)."""
+
+    on_disk: InventoryOnDisk | None = None
+    zarr_root: InventoryZarrRoot | None = None
+    pixel_size_m: dict[str, float | None] = Field(default_factory=dict)
+    perf_windows: InventoryPerfWindows | None = None
+    primary_variable: str | None = None
+    physical_arrays: list[InventoryPhysicalArray] = Field(default_factory=list)
+    open_ms: float | None = None
+    probe: InventoryProbeTimings | None = None
 
 
 class InventoryExtent(BaseModel):
@@ -95,6 +150,10 @@ class ZarrStoreInventory(BaseModel):
     levels: list[InventoryLevel] = Field(
         default_factory=list,
         description="Resolution levels; empty when the store has no overviews",
+    )
+    performance: StorePerformanceProfile | None = Field(
+        default=None,
+        description="Zarr layout, storage footprint, and optional read probes",
     )
 
 

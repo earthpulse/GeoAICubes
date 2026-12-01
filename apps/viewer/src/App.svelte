@@ -2,6 +2,7 @@
   import { onMount, tick } from 'svelte'
   import { normalizeApiBase, fetchHealth } from './lib/api/client.ts'
   import { createInventoryState } from './lib/state/inventory.svelte.ts'
+  import AccordionSection from './lib/AccordionSection.svelte'
   import LayerList from './lib/LayerList.svelte'
   import MetadataPanel from './lib/MetadataPanel.svelte'
   import TimeStepper from './lib/TimeStepper.svelte'
@@ -15,8 +16,21 @@
   let healthError = $state(null)
   let healthLoading = $state(true)
   let fitRequest = $state(0)
-  let fitMode = $state(/** @type {'selected' | 'visible'} */ ('selected'))
+  let fitMode = $state(/** @type {'selected'} */ ('selected'))
   let didInitialFit = $state(false)
+  let timeAccordionOpen = $state(true)
+  let vizAccordionOpen = $state(true)
+  /** @type {'map' | 'profile'} */
+  let mainPane = $state('map')
+
+  const showTimeAccordion = $derived.by(() => {
+    const time = inv.selectedStore?.time
+    if (!time) {
+      return false
+    }
+    const count = time.count ?? time.values?.length ?? 0
+    return count > 1
+  })
 
   const inventoryStatusLabel = $derived.by(() => {
     if (inv.inventoryLoading) {
@@ -40,14 +54,9 @@
     }
     await inv.loadInventory()
     await tick()
-    if (!didInitialFit) {
-      const firstOk = inv.stores.find((s) => s.status === 'ok' && s.extent)
-      if (firstOk?.extent) {
-        inv.selectStore(firstOk.id)
-        fitMode = 'selected'
-        fitRequest += 1
-        didInitialFit = true
-      }
+    if (!didInitialFit && inv.selectedStore?.extent) {
+      fitRequest += 1
+      didInitialFit = true
     }
   })
 
@@ -70,10 +79,16 @@
     inv.setTimeIndex(inv.selectedStoreId, index)
   }
 
-  const canFitSelected = $derived(Boolean(inv.selectedStore?.extent))
-  const canFitVisible = $derived(
-    inv.mapLayers.some((l) => l.visible && l.store.extent),
-  )
+  function showMapPane() {
+    mainPane = 'map'
+    if (inv.selectedStore?.extent) {
+      requestFit('selected')
+    }
+  }
+
+  function showProfilePane() {
+    mainPane = 'profile'
+  }
 </script>
 
 <div class="shell">
@@ -83,10 +98,6 @@
       <p class="tagline">Zarr discovery — map layers via API only</p>
     </div>
     <div class="header-meta">
-      <p class="api-url">
-        <span class="label">API</span>
-        <code>{apiBase}</code>
-      </p>
       <p class="status-line">
         <span class="pill" class:error={Boolean(healthError)}>
           {#if healthLoading}
@@ -114,49 +125,73 @@
     <aside class="sidebar">
       <LayerList
         layers={inv.mapLayers}
-        selectedStoreId={inv.selectedStoreId}
-        onSelect={(id) => inv.selectStore(id)}
-        onToggle={(layerId) => inv.toggleLayerVisibility(layerId)}
+        selectedLayerId={inv.selectedLayerId}
+        onSelect={(layerId) => inv.selectLayer(layerId)}
       />
-      {#if inv.selectedStore}
-        <TimeStepper
-          store={inv.selectedStore}
-          timeIndex={selectedTimeIndex()}
-          onChange={onTimeChange}
-        />
-        <VisualizationPanel
-          store={inv.selectedStore}
-          layers={inv.mapLayers}
-          onRenderChange={(layerId, state) => inv.setLayerRenderState(layerId, state)}
-        />
-      {/if}
-      <MetadataPanel store={inv.selectedStore} />
+      <div class="sidebar-sections">
+        {#if inv.selectedStore && showTimeAccordion}
+          <AccordionSection title="Time" bind:open={timeAccordionOpen}>
+            <TimeStepper
+              store={inv.selectedStore}
+              timeIndex={selectedTimeIndex()}
+              onChange={onTimeChange}
+            />
+          </AccordionSection>
+        {/if}
+        {#if inv.selectedStore}
+          <AccordionSection title="Visualization" bind:open={vizAccordionOpen}>
+            <VisualizationPanel
+              store={inv.selectedStore}
+              layers={inv.mapLayers}
+              selectedLayerId={inv.selectedLayerId}
+              onRenderChange={(layerId, state) => inv.setLayerRenderState(layerId, state)}
+            />
+          </AccordionSection>
+        {/if}
+      </div>
     </aside>
 
     <div class="map-column">
-      <div class="map-toolbar">
+      <div class="map-toolbar" role="tablist" aria-label="Main view">
         <button
           type="button"
-          disabled={!canFitSelected}
-          onclick={() => requestFit('selected')}
+          role="tab"
+          class:active={mainPane === 'map'}
+          aria-selected={mainPane === 'map'}
+          onclick={showMapPane}
         >
-          Fit extent (selected)
+          Map
         </button>
         <button
           type="button"
-          disabled={!canFitVisible}
-          onclick={() => requestFit('visible')}
+          id="store-profile-tab"
+          role="tab"
+          class:active={mainPane === 'profile'}
+          aria-selected={mainPane === 'profile'}
+          onclick={showProfilePane}
         >
-          Fit visible
+          Store profile
         </button>
       </div>
-      <MapView
-        {apiBase}
-        layers={inv.mapLayers}
-        selectedStore={inv.selectedStore}
-        {fitRequest}
-        {fitMode}
-      />
+      <div class="main-pane">
+        <div class="map-slot" class:hidden={mainPane !== 'map'}>
+          <MapView
+            {apiBase}
+            layers={inv.mapLayers}
+            selectedStore={inv.selectedStore}
+            {fitRequest}
+            {fitMode}
+          />
+        </div>
+        <div
+          class="profile-pane"
+          class:hidden={mainPane !== 'profile'}
+          role="tabpanel"
+          aria-labelledby="store-profile-tab"
+        >
+          <MetadataPanel store={inv.selectedStore} />
+        </div>
+      </div>
     </div>
   </main>
 </div>

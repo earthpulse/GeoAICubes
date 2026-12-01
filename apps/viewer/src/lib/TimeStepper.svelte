@@ -22,8 +22,7 @@
 </script>
 
 {#if show && time}
-  <section class="time-stepper" aria-labelledby="time-stepper-heading">
-    <h2 id="time-stepper-heading">Time</h2>
+  <div class="time-stepper">
     <p class="time-label">{label}</p>
     <div class="controls">
       <button
@@ -50,22 +49,10 @@
         ›
       </button>
     </div>
-  </section>
+  </div>
 {/if}
 
 <style>
-  .time-stepper {
-    margin-top: 0.75rem;
-    padding-top: 0.75rem;
-    border-top: 1px solid var(--border);
-  }
-
-  .time-stepper h2 {
-    margin: 0 0 0.35rem;
-    font-size: 0.875rem;
-    font-weight: 600;
-  }
-
   .time-label {
     margin: 0 0 0.35rem;
     font-size: 0.75rem;

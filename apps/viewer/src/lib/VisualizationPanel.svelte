@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { defaultRgbBandSelection } from './render/buildTileUrl.ts'
   import type {
     LayerRenderState,
     MapLayer,
@@ -11,22 +12,31 @@
    * @type {{
    *   store: ZarrStoreInventory | null,
    *   layers: MapLayer[],
+   *   selectedLayerId: string | null,
    *   onRenderChange: (layerId: string, state: LayerRenderState) => void,
    * }}
    */
-  let { store, layers, onRenderChange } = $props()
+  let { store, layers, selectedLayerId, onRenderChange } = $props()
 
   const activeLayer = $derived.by(() => {
     if (!store) {
       return null
     }
+    const picked = selectedLayerId
+      ? layers.find(
+          (l) =>
+            l.layerId === selectedLayerId &&
+            l.storeId === store.id &&
+            l.variable &&
+            l.status === 'ok',
+        )
+      : null
+    if (picked) {
+      return picked
+    }
     const renderable = layers.filter(
       (l) => l.storeId === store.id && l.variable && l.status === 'ok',
     )
-    const visible = renderable.find((l) => l.visible)
-    if (visible) {
-      return visible
-    }
     const primaryVar = Object.entries(store.render_capabilities ?? {}).find(
       ([, c]) => c.primary,
     )?.[0]
@@ -46,17 +56,34 @@
     capability?.extra_dims.find((d) => ['band', 'bands', 'wavelength'].includes(d.name)),
   )
 
+  const rgbChannels = $derived({
+    r: activeLayer?.renderState.bandSelection[0] ?? '',
+    g: activeLayer?.renderState.bandSelection[1] ?? '',
+    b: activeLayer?.renderState.bandSelection[2] ?? '',
+  })
+
+  function rgbDefaults(): string[] {
+    const labels = bandDim?.labels ?? []
+    const fromCap =
+      bandDim && capability ? (capability.defaults.sel[bandDim.name] ?? []) : []
+    if (fromCap.length >= 3) {
+      return fromCap.slice(0, 3)
+    }
+    return defaultRgbBandSelection(labels)
+  }
+
   function setMode(mode) {
     if (!activeLayer || !capability) {
       return
     }
     const labels = bandDim?.labels ?? []
-    let bandSelection = activeLayer.renderState.bandSelection
+    let bandSelection = [...activeLayer.renderState.bandSelection]
     if (mode === 'rgb' && bandDim) {
-      const fromDefaults = capability.defaults.sel[bandDim.name]
-      bandSelection = fromDefaults?.length
-        ? fromDefaults.slice(0, 3)
-        : labels.slice(0, Math.min(3, labels.length))
+      const defaults = rgbDefaults()
+      while (defaults.length < 3 && labels.length > defaults.length) {
+        defaults.push(labels[defaults.length])
+      }
+      bandSelection = defaults.slice(0, 3)
     } else if (mode === 'single' && bandDim) {
       bandSelection = [bandSelection[0] ?? labels[0]].filter(Boolean)
     }
@@ -67,26 +94,28 @@
     })
   }
 
-  function toggleBand(label) {
+  function setSingleBand(label) {
     if (!activeLayer || !capability || !bandDim) {
       return
     }
-    const mode = activeLayer.renderState.mode
-  let next = [...activeLayer.renderState.bandSelection]
-    if (mode === 'single') {
-      next = [label]
-    } else if (mode === 'rgb') {
-      if (next.includes(label)) {
-        next = next.filter((b) => b !== label)
-      } else if (next.length < 3) {
-        next.push(label)
-      } else {
-        next = [next[1], next[2], label]
-      }
-      if (next.length < 3) {
-        return
-      }
+    onRenderChange(activeLayer.layerId, {
+      ...activeLayer.renderState,
+      bandSelection: [label],
+    })
+  }
+
+  function setRgbChannel(channel, label) {
+    if (!activeLayer || !capability || !bandDim || !label) {
+      return
     }
+    const idx = channel === 'r' ? 0 : channel === 'g' ? 1 : 2
+    const defaults = rgbDefaults()
+    const next = [
+      activeLayer.renderState.bandSelection[0] ?? defaults[0] ?? '',
+      activeLayer.renderState.bandSelection[1] ?? defaults[1] ?? '',
+      activeLayer.renderState.bandSelection[2] ?? defaults[2] ?? '',
+    ]
+    next[idx] = label
     onRenderChange(activeLayer.layerId, {
       ...activeLayer.renderState,
       bandSelection: next,
@@ -95,8 +124,7 @@
 </script>
 
 {#if store && capability && activeLayer}
-  <section class="viz-panel">
-    <h2>Visualization</h2>
+  <div class="viz-panel">
     <p class="hint">
       {activeLayer.variable}
       {#if bandDim}
@@ -120,16 +148,40 @@
       {/each}
     </fieldset>
 
-    {#if bandDim && activeLayer.renderState.mode !== 'categorical'}
+    {#if bandDim && activeLayer.renderState.mode === 'rgb'}
       <div class="bands">
-        <p class="subhead">Bands {#if activeLayer.renderState.mode === 'rgb'}(pick 3){:else}(one){/if}</p>
+        <p class="subhead">RGB channels</p>
+        <div class="rgb-rows">
+          {#each [
+            { id: 'r', label: 'Red', value: rgbChannels.r },
+            { id: 'g', label: 'Green', value: rgbChannels.g },
+            { id: 'b', label: 'Blue', value: rgbChannels.b },
+          ] as row (row.id)}
+            <label class="rgb-row">
+              <span class="rgb-tag">{row.label}</span>
+              <select
+                value={row.value}
+                onchange={(e) =>
+                  setRgbChannel(/** @type {'r'|'g'|'b'} */ (row.id), e.currentTarget.value)}
+              >
+                {#each bandDim.labels as label (label)}
+                  <option value={label}>{label}</option>
+                {/each}
+              </select>
+            </label>
+          {/each}
+        </div>
+      </div>
+    {:else if bandDim && activeLayer.renderState.mode === 'single'}
+      <div class="bands">
+        <p class="subhead">Band (one)</p>
         <div class="band-grid">
           {#each bandDim.labels as label (label)}
             <button
               type="button"
               class="band-chip"
-              class:selected={activeLayer.renderState.bandSelection.includes(label)}
-              onclick={() => toggleBand(label)}
+              class:selected={activeLayer.renderState.bandSelection[0] === label}
+              onclick={() => setSingleBand(label)}
             >
               {label}
             </button>
@@ -149,24 +201,15 @@
             </li>
           {/each}
         </ul>
-        <p class="note">Class names can be added later via demo config when metadata provides them.</p>
       </div>
     {/if}
-  </section>
+  </div>
 {/if}
 
 <style>
   .viz-panel {
-    margin-top: 1rem;
-    padding: 0.75rem;
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    background: var(--panel-bg, #fff);
-  }
-
-  h2 {
-    margin: 0 0 0.35rem;
-    font-size: 0.95rem;
+    margin: 0;
+    padding: 0;
   }
 
   .hint,
@@ -200,6 +243,34 @@
     margin: 0 0 0.35rem;
     font-size: 0.8rem;
     font-weight: 600;
+  }
+
+  .rgb-rows {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    margin-bottom: 0.75rem;
+  }
+
+  .rgb-row {
+    display: grid;
+    grid-template-columns: 3.25rem 1fr;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.8rem;
+  }
+
+  .rgb-tag {
+    font-weight: 600;
+    color: var(--muted, #555);
+  }
+
+  .rgb-row select {
+    font-size: 0.8rem;
+    padding: 0.25rem 0.35rem;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+    background: var(--bg, #fff);
   }
 
   .band-grid {

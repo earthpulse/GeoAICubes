@@ -8,6 +8,11 @@ export interface InventoryVariable {
   name: string
   dtype: string
   shape: number[]
+  logical_mib?: number | null
+  encoding_chunks?: Record<string, number>
+  nodata?: number | null
+  scale_factor?: number | null
+  add_offset?: number | null
 }
 
 export interface InventoryExtent {
@@ -21,6 +26,61 @@ export interface InventoryTime {
   start: string | null
   end: string | null
   count: number | null
+}
+
+export interface InventoryOnDisk {
+  encoded_bytes: number
+  encoded_mib: number
+  file_count: number
+}
+
+export interface InventoryZarrRoot {
+  zarr_format?: number | null
+  consolidated?: string | null
+  root_attrs_keys?: string[]
+}
+
+export interface InventoryPerfWindows {
+  px_256_side_m: number
+  m640_square_px: number
+}
+
+export interface InventoryPhysicalArray {
+  name: string
+  shape?: number[] | null
+  dtype?: string | null
+  dims?: string[] | null
+  chunk_shape?: number[] | null
+  shard_inner_chunk_shape?: number[] | null
+  num_chunks?: number | null
+  fill_value?: number | string | null
+  codec_names?: string[]
+  compression_detail?: string[]
+  logical_bytes_per_inner_chunk?: number | null
+}
+
+export interface InventoryProbeTimings {
+  first_scalar_read_ms?: number | null
+  first_window_read_ms?: number | null
+  first_window_logical_bytes?: number | null
+}
+
+export interface StorePerformanceProfile {
+  on_disk?: InventoryOnDisk | null
+  zarr_root?: InventoryZarrRoot | null
+  pixel_size_m?: Record<string, number | null>
+  perf_windows?: InventoryPerfWindows | null
+  primary_variable?: string | null
+  physical_arrays?: InventoryPhysicalArray[]
+  open_ms?: number | null
+  probe?: InventoryProbeTimings | null
+}
+
+export interface InventoryLevel {
+  name: string
+  group: string | null
+  resolution: number
+  factor: number
 }
 
 export interface ExtraDimInfo {
@@ -68,6 +128,8 @@ export interface ZarrStoreInventory {
   chunks: Record<string, Record<string, number>>
   tile_url_template: Record<string, string>
   render_capabilities: Record<string, RenderCapability>
+  levels?: InventoryLevel[]
+  performance?: StorePerformanceProfile | null
 }
 
 export interface ZarrInventoryList {

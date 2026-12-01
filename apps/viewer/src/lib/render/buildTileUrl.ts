@@ -7,6 +7,50 @@ import type {
 
 const BAND_DIMS = new Set(['band', 'bands', 'wavelength'])
 const KEEP_PARAMS = new Set(['url', 'variable', 'coord_crs'])
+const S2_RGB_BANDS = ['B04', 'B03', 'B02'] as const
+const ORTHO_RGB = ['RED', 'GRN', 'BLU'] as const
+
+export function defaultRgbBandSelection(labels: string[]): string[] {
+  const labelSet = new Set(labels)
+  const s2 = S2_RGB_BANDS.filter((b) => labelSet.has(b))
+  if (s2.length === 3) {
+    return [...s2]
+  }
+  const upper = new Map(labels.map((lab) => [lab.toUpperCase(), lab]))
+  const ortho = ORTHO_RGB.map((name) => upper.get(name)).filter(Boolean)
+  if (ortho.length === 3) {
+    return ortho as string[]
+  }
+  return labels.slice(0, Math.min(3, labels.length))
+}
+
+function rescaleForBandLabels(
+  cap: RenderCapability,
+  bandDimName: string,
+  bandSelection: string[],
+  dtype: string,
+): [number, number][] {
+  const defaultLabels = cap.defaults.sel[bandDimName] ?? []
+  const labelToRescale = new Map<string, [number, number]>()
+  defaultLabels.forEach((lab, i) => {
+    const pair = cap.defaults.rescale[i]
+    if (pair) {
+      labelToRescale.set(lab, pair)
+    }
+  })
+  const count = Math.min(3, bandSelection.length)
+  return Array.from({ length: count }, (_, i) => {
+    const lab = bandSelection[i]
+    if (lab && labelToRescale.has(lab)) {
+      return labelToRescale.get(lab)!
+    }
+    const fallback = cap.defaults.rescale[i] ?? cap.defaults.rescale[0]
+    if (fallback) {
+      return fallback
+    }
+    return defaultRescale(dtype, 1)[0]
+  })
+}
 
 function parseQuery(template: string): Map<string, string[]> {
   const out = new Map<string, string[]>()
@@ -88,18 +132,12 @@ function appendVisParams(
   const dtype = varRow?.dtype ?? 'float32'
 
   if (mode === 'rgb' && bDim) {
-    const count = sel[bDim]?.length ?? 3
-    const bidx =
-      defaults.bidx && defaults.bidx.length >= count
-        ? defaults.bidx.slice(0, count)
-        : Array.from({ length: count }, (_, i) => i + 1)
-    for (const idx of bidx) {
-      pairs.push(['bidx', String(idx)])
+    const picks = state.bandSelection.slice(0, 3)
+    const count = picks.length || sel[bDim]?.length || 3
+    for (let i = 1; i <= count; i += 1) {
+      pairs.push(['bidx', String(i)])
     }
-    const rescale =
-      defaults.rescale.length >= count
-        ? defaults.rescale.slice(0, count)
-        : defaultRescale(dtype, count)
+    const rescale = rescaleForBandLabels(cap, bDim, picks.length ? picks : sel[bDim] ?? [], dtype)
     for (const [lo, hi] of rescale) {
       pairs.push(['rescale', `${lo},${hi}`])
     }
@@ -134,7 +172,7 @@ export function initialRenderState(cap: RenderCapability): LayerRenderState {
       bandSelection =
         mode === 'single'
           ? [bandDim.labels[0]]
-          : bandDim.labels.slice(0, Math.min(3, bandDim.labels.length))
+          : defaultRgbBandSelection(bandDim.labels)
     }
   }
   return {

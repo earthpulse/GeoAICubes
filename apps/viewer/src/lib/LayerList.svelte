@@ -1,6 +1,6 @@
 <script>
-  /** @type {{ layers: import('./types/inventory.ts').MapLayer[], selectedStoreId: string | null, onSelect: (id: string) => void, onToggle: (layerId: string) => void }} */
-  let { layers, selectedStoreId, onSelect, onToggle } = $props()
+  /** @type {{ layers: import('./types/inventory.ts').MapLayer[], selectedLayerId: string | null, onSelect: (layerId: string) => void }} */
+  let { layers, selectedLayerId, onSelect } = $props()
 
   /** @param {import('./types/inventory.ts').MapLayer} layer */
   function rowLabel(layer) {
@@ -14,11 +14,6 @@
       return `${layer.storeId} · ${layer.variable}`
     }
     return layer.storeId
-  }
-
-  /** @param {import('./types/inventory.ts').MapLayer} layer */
-  function canToggle(layer) {
-    return layer.status === 'ok' && Boolean(layer.tileUrlTemplate && layer.variable)
   }
 
   /** @param {string | null | undefined} err */
@@ -38,30 +33,19 @@
     <ul class="rows">
       {#each layers as layer (layer.layerId)}
         <li
-          class:selected={layer.storeId === selectedStoreId}
+          class:selected={layer.layerId === selectedLayerId}
           class:placeholder={!layer.variable}
         >
           <button
             type="button"
             class="row-main"
-            onclick={() => onSelect(layer.storeId)}
+            onclick={() => onSelect(layer.layerId)}
           >
             <span class="row-label">{rowLabel(layer)}</span>
             <span class="badge" class:error={layer.status === 'error'}>
               {layer.status}
             </span>
           </button>
-          {#if layer.variable}
-            <label class="vis-toggle" title="Toggle map overlay">
-              <input
-                type="checkbox"
-                checked={layer.visible}
-                disabled={!canToggle(layer)}
-                onchange={() => onToggle(layer.layerId)}
-              />
-              <span class="sr-only">Show {layer.variable}</span>
-            </label>
-          {/if}
           {#if layer.status === 'error' && layer.store.error}
             <p class="row-error" title={layer.store.error}>
               {truncateError(layer.store.error)}
@@ -151,31 +135,10 @@
     color: var(--error);
   }
 
-  .vis-toggle {
-    display: inline-flex;
-    margin-top: 0.25rem;
-    cursor: pointer;
-  }
-
-  .vis-toggle input:disabled {
-    cursor: not-allowed;
-  }
-
   .row-error {
     margin: 0.25rem 0 0;
     font-size: 0.75rem;
     color: var(--error);
     line-height: 1.3;
-  }
-
-  .sr-only {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    padding: 0;
-    margin: -1px;
-    overflow: hidden;
-    clip: rect(0, 0, 0, 0);
-    border: 0;
   }
 </style>

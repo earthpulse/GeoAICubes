@@ -25,7 +25,9 @@ from geoaicubes.api.schemas.inventory import (
 _SPATIAL = frozenset({"x", "y", "X", "Y", "lon", "lat", "longitude", "latitude"})
 _BAND_DIMS = frozenset({"band", "bands", "wavelength"})
 _NOMINAL_RGB = ("RED", "GRN", "BLU")
-# GeoDataCube S2-style stacks: band coord 0..9 → default visual RGB uses B4,B3,B2.
+# Sentinel-2 L2A stacks: band labels B02…B12 → default visual RGB is B04,B03,B02.
+_S2_NOMINAL_RGB = ("B04", "B03", "B02")
+# Legacy ordinal stacks: band coord 0..9 → default visual RGB uses indices 3,2,1.
 _S2_RGB_BAND_VALUES = ("3", "2", "1")
 
 RenderModeList = list[RenderMode]
@@ -135,9 +137,20 @@ def _rgb_sel_from_labels(labels: list[str]) -> list[str]:
     return labels[:1]
 
 
+def _s2_named_rgb_sel(band_info: ExtraDimInfo) -> list[str] | None:
+    labels = set(band_info.labels)
+    picked = [name for name in _S2_NOMINAL_RGB if name in labels]
+    if len(picked) == 3:
+        return picked
+    return None
+
+
 def _s2_rgb_sel(band_info: ExtraDimInfo | None) -> list[str]:
     if band_info is None:
         return list(_S2_RGB_BAND_VALUES)
+    named = _s2_named_rgb_sel(band_info)
+    if named is not None:
+        return named
     labels = set(band_info.labels)
     picked = [v for v in _S2_RGB_BAND_VALUES if v in labels]
     if len(picked) == 3:
@@ -178,19 +191,146 @@ def _categorical_colormap(labels: list[str] | None = None) -> dict[int, list[int
     return entries
 
 
-def _legend_from_colormap(cmap: dict[int, list[int]]) -> list[LegendEntry]:
+def _legend_from_colormap(
+    cmap: dict[int, list[int]],
+    labels: dict[int, str] | None = None,
+) -> list[LegendEntry]:
     items: list[LegendEntry] = []
     for value in sorted(k for k in cmap if k > 0):
         rgba = cmap[value]
         alpha = (rgba[3] if len(rgba) > 3 else 255) / 255
+        label = (labels or {}).get(value, str(value))
         items.append(
             LegendEntry(
                 value=value,
-                label=str(value),
+                label=label,
                 color=f"rgba({rgba[0]},{rgba[1]},{rgba[2]},{alpha:.2f})",
             )
         )
-    return items[:24]
+    return items
+
+
+_GEOAICUBES_CLASS_TABLE = "geoaicubes_class_table"
+_GEOAICUBES_COLORMAP = "geoaicubes_colormap"
+_GEOAICUBES_LEGEND = "geoaicubes_legend"
+
+
+def _is_categorical_raster(da: xr.DataArray) -> bool:
+    attrs = da.attrs
+    if _GEOAICUBES_CLASS_TABLE in attrs or _GEOAICUBES_COLORMAP in attrs:
+        return True
+    if "flag_values" in attrs and "flag_meanings" in attrs:
+        return True
+    return da.ndim == 2 and _dtype_is_integer(str(da.dtype))
+
+
+def _json_object_attr(raw: object) -> dict | list | None:
+    if raw is None:
+        return None
+    if isinstance(raw, (dict, list)):
+        return raw
+    if isinstance(raw, str) and raw.strip():
+        try:
+            return json.loads(raw)
+        except json.JSONDecodeError:
+            return None
+    return None
+
+
+def _parse_colormap_attr(da: xr.DataArray) -> dict[int, list[int]] | None:
+    raw = _json_object_attr(da.attrs.get(_GEOAICUBES_COLORMAP))
+    if not isinstance(raw, dict) or not raw:
+        return None
+    out: dict[int, list[int]] = {}
+    for key, rgba in raw.items():
+        try:
+            code = int(key)
+        except (TypeError, ValueError):
+            continue
+        if not isinstance(rgba, (list, tuple)) or len(rgba) < 3:
+            continue
+        alpha = int(rgba[3]) if len(rgba) > 3 else 255
+        out[code] = [int(rgba[0]), int(rgba[1]), int(rgba[2]), alpha]
+    return out or None
+
+
+def _parse_class_table_attr(da: xr.DataArray) -> dict[int, str] | None:
+    raw = _json_object_attr(da.attrs.get(_GEOAICUBES_CLASS_TABLE))
+    if not isinstance(raw, dict) or not raw:
+        return None
+    out: dict[int, str] = {}
+    for key, label in raw.items():
+        try:
+            out[int(key)] = str(label)
+        except (TypeError, ValueError):
+            continue
+    return out or None
+
+
+def _parse_legend_attr(da: xr.DataArray) -> list[LegendEntry] | None:
+    raw = _json_object_attr(da.attrs.get(_GEOAICUBES_LEGEND))
+    if not isinstance(raw, list) or not raw:
+        return None
+    items: list[LegendEntry] = []
+    for row in raw:
+        if not isinstance(row, dict):
+            continue
+        if "value" not in row or "color" not in row:
+            continue
+        try:
+            value = int(row["value"])
+        except (TypeError, ValueError):
+            continue
+        label = str(row.get("label", value))
+        items.append(LegendEntry(value=value, label=label, color=str(row["color"])))
+    return items or None
+
+
+def _class_table_from_cf_flags(da: xr.DataArray) -> dict[int, str] | None:
+    values = da.attrs.get("flag_values")
+    meanings = da.attrs.get("flag_meanings")
+    if values is None or meanings is None:
+        return None
+    if isinstance(meanings, str):
+        names = meanings.split()
+    elif isinstance(meanings, (list, tuple)):
+        names = [str(m) for m in meanings]
+    else:
+        return None
+    codes = [int(v) for v in np.atleast_1d(values).tolist()]
+    if len(codes) != len(names):
+        return None
+    return dict(zip(codes, names, strict=True))
+
+
+def _categorical_viz_from_metadata(
+    da: xr.DataArray,
+) -> tuple[dict[int, list[int]], list[LegendEntry]] | None:
+    """Read TiTiler colormap + UI legend from ``geoaicubes_*`` / CF flag attrs."""
+    colormap = _parse_colormap_attr(da)
+    legend = _parse_legend_attr(da)
+    if legend is not None and colormap is not None:
+        return colormap, legend
+
+    class_table = _parse_class_table_attr(da) or _class_table_from_cf_flags(da)
+    if colormap is not None:
+        legend = legend or _legend_from_colormap(colormap, class_table)
+        return colormap, legend
+
+    if class_table:
+        from geoaicubes.io.zarr_derive import class_colormap_and_legend
+
+        cmap, legend_rows = class_colormap_and_legend(class_table)
+        built_legend = [
+            LegendEntry(
+                value=int(row["value"]),
+                label=str(row["label"]),
+                color=str(row["color"]),
+            )
+            for row in legend_rows
+        ]
+        return cmap, built_legend
+    return None
 
 
 def infer_render_capability(
@@ -222,10 +362,13 @@ def infer_render_capability(
         rgb_labels = _rgb_sel_from_labels(band_dim.labels)
         label_upper = {lab.upper() for lab in band_dim.labels}
         nominal_upper = {n.upper() for n in _NOMINAL_RGB}
-        if label_upper >= nominal_upper:
+        s2_named = _s2_named_rgb_sel(band_dim)
+        if s2_named is not None:
+            sel[band_dim.name] = s2_named
+        elif label_upper >= nominal_upper:
             sel[band_dim.name] = _rgb_sel_from_labels(band_dim.labels)
         elif (
-            band_dim.name == "band"
+            band_dim.name in _BAND_DIMS
             and band_dim.kind == "ordinal"
             and len(band_dim.labels) >= 10
         ):
@@ -237,12 +380,16 @@ def infer_render_capability(
         rescale = _rescale_for_selection(
             da, band_dim, sel.get(band_dim.name, []), len(bidx)
         )
-    elif da.ndim == 2 and _dtype_is_integer(str(da.dtype)):
+    elif _is_categorical_raster(da):
         modes = ["categorical", "single"]
         mode = "categorical"
-        colormap = _categorical_colormap()
-        legend = _legend_from_colormap(colormap)
         rescale = [(0.0, 255.0)]
+        from_meta = _categorical_viz_from_metadata(da)
+        if from_meta is not None:
+            colormap, legend = from_meta
+        else:
+            colormap = _categorical_colormap()
+            legend = _legend_from_colormap(colormap)
     else:
         # Single continuous band (e.g. float elevation): the dtype guess is meaningless
         # here, so a measured stretch matters most.
@@ -331,9 +478,23 @@ def titiler_query_from_defaults(
             bidx_list = list(range(1, count + 1))
         for idx in bidx_list[:count]:
             pairs.append(("bidx", str(idx)))
-        rescale = defaults.rescale
+        default_picks = defaults.sel.get(band_d, [])
+        label_to_rescale = {
+            lab: defaults.rescale[i]
+            for i, lab in enumerate(default_picks)
+            if i < len(defaults.rescale)
+        }
+        rescale = [
+            label_to_rescale.get(
+                lab,
+                defaults.rescale[min(i, len(defaults.rescale) - 1)]
+                if defaults.rescale
+                else _default_rescale_per_band("uint8", 1)[0],
+            )
+            for i, lab in enumerate(picks[:count])
+        ]
         if len(rescale) < count:
-            rescale = _default_rescale_per_band("uint8", count)
+            rescale.extend(_default_rescale_per_band("uint8", count - len(rescale)))
         for lo, hi in rescale[:count]:
             pairs.append(("rescale", f"{lo},{hi}"))
     elif use_mode == "categorical":
