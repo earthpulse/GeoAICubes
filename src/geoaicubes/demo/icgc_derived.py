@@ -196,6 +196,31 @@ def _transform_cobertes(ds: xr.Dataset) -> xr.Dataset:
     )
 
 
+def build_cobertes_merged(
+    source_root: Path,
+    output_root: Path,
+    *,
+    year_a: str = "GeoDataCube_cobertes-sol-v1r0-2023.zarr",
+    year_b: str = "cobertes-sol-v1r0-2024_openEO.zarr",
+    out_name: str = "GeoDataCube_cobertes-sol-v1r0-2023.zarr",
+) -> Path:
+    """Merge 2023+2024 cobertes on ``time`` and attach categorical legend attrs.
+
+    Output keeps the historical store id used by inventory/STAC/tests; the cube
+    now has ``time`` labels ``2023-01-01`` and ``2024-01-01``.
+    """
+    return zd.merge_zarr_on_time(
+        [source_root / year_a, source_root / year_b],
+        ["2023-01-01", "2024-01-01"],
+        output_root / out_name,
+        prepare=_transform_cobertes,
+        dim_order=("time", "y", "x"),
+        data_chunks=(1, 512, 512),
+        data_shards=(1, 4096, 4096),
+        derived_note="merged cobertes 2023+2024; colormap + legend attrs (demo)",
+    )
+
+
 def build_cobertes_with_legend(
     source_root: Path,
     output_root: Path,
@@ -203,6 +228,16 @@ def build_cobertes_with_legend(
     src_name: str = "GeoDataCube_cobertes-sol-v1r0-2023.zarr",
     out_name: str = "GeoDataCube_cobertes-sol-v1r0-2023.zarr",
 ) -> Path:
+    """Backward-compatible alias: merge 2023+2024 when the 2024 source is present."""
+    year_b = "cobertes-sol-v1r0-2024_openEO.zarr"
+    if (source_root / year_b).is_dir() and src_name.endswith("2023.zarr"):
+        return build_cobertes_merged(
+            source_root,
+            output_root,
+            year_a=src_name,
+            year_b=year_b,
+            out_name=out_name,
+        )
     return zd.derive_zarr(
         source_root / src_name,
         output_root / out_name,
@@ -220,7 +255,7 @@ def build_all(
     output_root = (output_root or default_output_root()).resolve()
     output_root.mkdir(parents=True, exist_ok=True)
     done: dict[str, Path] = {}
-    done["cobertes"] = build_cobertes_with_legend(source_root, output_root)
+    done["cobertes"] = build_cobertes_merged(source_root, output_root)
     done["sentinel"] = build_sentinel_renamed(source_root, output_root)
     done["ndsm"] = build_ndsm_merged(source_root, output_root)
     if include_orto:

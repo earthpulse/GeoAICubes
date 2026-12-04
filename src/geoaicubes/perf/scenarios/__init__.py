@@ -15,7 +15,7 @@ class StoreProfile:
         orto      (time, bands, y, x)
         s2        (time, bands, y, x)
         ndsm      (time, y, x)      -> no band dimension
-        cobertes  (y, x)            -> no time or band dimension
+        cobertes  (time, y, x)      -> no band dimension (2023+2024)
 
     ``single`` reads (I1) must pin every non-spatial dimension, otherwise a
     "single window" silently returns all dates or all bands and the measured
@@ -43,7 +43,7 @@ PROFILES: dict[str, StoreProfile] = {
     "orto": StoreProfile("orto", "orto", "orto", "bands"),
     "s2": StoreProfile("s2", "sentinel", "s2", "bands", single_band=S2_RED),
     "ndsm": StoreProfile("ndsm", "ndsm", "grid1m", None),
-    "cobertes": StoreProfile("cobertes", "cobertes", "grid1m", None, time_dim=None),
+    "cobertes": StoreProfile("cobertes", "cobertes", "grid1m", None),
 }
 
 

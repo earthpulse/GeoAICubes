@@ -14,7 +14,7 @@ from tqdm import tqdm
 
 from geoaicubes.config import StorageConfigError
 from geoaicubes.demo.icgc_derived import (
-    build_cobertes_with_legend,
+    build_cobertes_merged,
     build_ndsm_merged,
     build_orto_merged,
     build_sentinel_renamed,
@@ -27,7 +27,7 @@ logger = logging.getLogger("build_data_updates")
 StepFn = Callable[[Path, Path], Path]
 
 BUILD_STEPS: tuple[tuple[str, str, StepFn], ...] = (
-    ("cobertes", "Cobertes — legend + colormap attrs", build_cobertes_with_legend),
+    ("cobertes", "Cobertes — merge 2023+2024 on time + legend attrs", build_cobertes_merged),
     ("sentinel", "Sentinel-2 — band dim labels B02…B12", build_sentinel_renamed),
     ("ndsm", "nDSM — merge 2024+2025 on time", build_ndsm_merged),
     ("orto", "Orto — merge 2024+2025 + band labels (~70 GiB)", build_orto_merged),

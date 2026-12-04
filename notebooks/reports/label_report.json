@@ -1,9 +1,9 @@
 {
-  "store": "/home/juan/Desktop/GeoAICubes/data/GEODATACUBE_ZARR_openEO/GeoDataCube_cobertes-sol-v1r0-2023.zarr",
+  "store": "/home/juan/Desktop/GeoAICubes/data/GEODATACUBE_ZARR_openEO/cobertes-sol-v1r0-2024_openEO.zarr",
   "label": "label",
   "on_disk": {
-    "encoded_bytes": 19385172,
-    "encoded_mib": 18.49,
+    "encoded_bytes": 19416259,
+    "encoded_mib": 18.52,
     "file_count": 47
   },
   "zarr_root": {
@@ -124,7 +124,7 @@
       "logical_bytes_per_array_chunk": 156800
     }
   },
-  "open_ms": 11.53,
+  "open_ms": 13.56,
   "logical": {
     "crs": "EPSG:25831",
     "extent_xy": [
@@ -201,13 +201,13 @@
       ]
     }
   ],
-  "first_scalar_read_ms": 3.38,
+  "first_scalar_read_ms": 10.66,
   "first_window_read": {
     "selection": {
       "y": "slice(0, 256, None)",
       "x": "slice(0, 256, None)"
     },
     "logical_bytes": 65536,
-    "ms": 4.07
+    "ms": 8.43
   }
 }

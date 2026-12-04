@@ -34,18 +34,11 @@ def test_s2_single_band_uses_red() -> None:
 
 def test_time_is_always_pinned_for_temporal_stores() -> None:
     """Without this a "single window" silently returns all 240 dates."""
-    for name in ("orto", "s2", "ndsm"):
+    for name in ("orto", "s2", "ndsm", "cobertes"):
         indexers = i1_indexers(
             PROFILES[name], Window("x", "aligned", 0, 0, 256), "single"
         )
         assert indexers["time"] == 0
-
-
-def test_timeless_stores_get_no_time_indexer() -> None:
-    indexers = i1_indexers(
-        PROFILES["cobertes"], Window("grid1m", "aligned", 0, 0, 256), "single"
-    )
-    assert "time" not in indexers
 
 
 def test_time_index_is_configurable() -> None:

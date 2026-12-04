@@ -455,7 +455,11 @@ def merge_zarr_on_time(
         merged = _chunk_dataset_from_encoding(
             merged, dim_order, data_chunks, data_var="data"
         )
-        out = write_zarr_v3(merged, destination, enc, overwrite=overwrite)
+        # Sharded Zarr v3 layouts treat the shard as the write unit; Dask chunks are
+        # usually the inner chunk size, so safe_chunks would reject a valid layout.
+        out = write_zarr_v3(
+            merged, destination, enc, overwrite=overwrite, align_chunks=True
+        )
         merged.close()
         return out
     finally:
