@@ -1,5 +1,5 @@
 {
-  "store": "/home/juan/Desktop/GeoAICubes/data/updated/GeoDataCube_cobertes-sol-v1r0-2023.zarr",
+  "store": "/home/juan/Desktop/GeoAICubes/data/updated/GeoDataCube_cobertes-sol-v1r0-2023_2024.zarr",
   "label": "cobertes_updated",
   "on_disk": {
     "encoded_bytes": 19389178,

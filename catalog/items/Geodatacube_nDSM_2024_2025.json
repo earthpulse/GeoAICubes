@@ -141,7 +141,7 @@
   },
   "assets": {
     "data": {
-      "href": "/data/Geodatacube_nDSM_2024_2025.zarr/",
+      "href": "s3://data/optimised/Geodatacube_nDSM_2024_2025.zarr/",
       "type": "application/vnd.zarr; version=3",
       "title": "Optimised Zarr (GeoZarr multiscales)",
       "roles": [

@@ -10,7 +10,7 @@ from geoaicubes.config import StorageConfigError, lookup_env, project_root
 from geoaicubes.io import zarr_derive as zd
 
 UPDATED_STORES: dict[str, str] = {
-    "cobertes": "GeoDataCube_cobertes-sol-v1r0-2023.zarr",
+    "cobertes": "GeoDataCube_cobertes-sol-v1r0-2023_2024.zarr",
     "sentinel": "Geodatacube_S22024_2025.zarr",
     "ndsm": "Geodatacube_nDSM_2024_2025.zarr",
     "orto": "Geodatacube_orto_2024_2025.zarr",
@@ -202,13 +202,9 @@ def build_cobertes_merged(
     *,
     year_a: str = "GeoDataCube_cobertes-sol-v1r0-2023.zarr",
     year_b: str = "cobertes-sol-v1r0-2024_openEO.zarr",
-    out_name: str = "GeoDataCube_cobertes-sol-v1r0-2023.zarr",
+    out_name: str = "GeoDataCube_cobertes-sol-v1r0-2023_2024.zarr",
 ) -> Path:
-    """Merge 2023+2024 cobertes on ``time`` and attach categorical legend attrs.
-
-    Output keeps the historical store id used by inventory/STAC/tests; the cube
-    now has ``time`` labels ``2023-01-01`` and ``2024-01-01``.
-    """
+    """Merge 2023+2024 cobertes on ``time`` and attach categorical legend attrs."""
     return zd.merge_zarr_on_time(
         [source_root / year_a, source_root / year_b],
         ["2023-01-01", "2024-01-01"],
@@ -226,11 +222,11 @@ def build_cobertes_with_legend(
     output_root: Path,
     *,
     src_name: str = "GeoDataCube_cobertes-sol-v1r0-2023.zarr",
-    out_name: str = "GeoDataCube_cobertes-sol-v1r0-2023.zarr",
+    out_name: str = "GeoDataCube_cobertes-sol-v1r0-2023_2024.zarr",
 ) -> Path:
     """Backward-compatible alias: merge 2023+2024 when the 2024 source is present."""
     year_b = "cobertes-sol-v1r0-2024_openEO.zarr"
-    if (source_root / year_b).is_dir() and src_name.endswith("2023.zarr"):
+    if (source_root / year_b).is_dir():
         return build_cobertes_merged(
             source_root,
             output_root,

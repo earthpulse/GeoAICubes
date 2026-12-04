@@ -8,7 +8,7 @@
     "https://stac-extensions.github.io/render/v2.1.0/schema.json",
     "https://stac-extensions.github.io/web-map-links/v1.3.0/schema.json"
   ],
-  "id": "GeoDataCube_cobertes-sol-v1r0-2023",
+  "id": "GeoDataCube_cobertes-sol-v1r0-2023_2024",
   "collection": "geoaicubes-demo",
   "geometry": {
     "type": "Polygon",
@@ -44,9 +44,11 @@
     41.8289244
   ],
   "properties": {
-    "title": "GeoDataCube_cobertes-sol-v1r0-2023",
-    "description": "Zarr cube GeoDataCube_cobertes-sol-v1r0-2023",
-    "datetime": "2023-01-01T00:00:00Z",
+    "title": "GeoDataCube_cobertes-sol-v1r0-2023_2024",
+    "description": "Zarr cube GeoDataCube_cobertes-sol-v1r0-2023_2024",
+    "datetime": null,
+    "start_datetime": "2023-01-01T00:00:00Z",
+    "end_datetime": "2024-01-01T00:00:00Z",
     "proj:code": "EPSG:25831",
     "proj:shape": [
       19600,
@@ -94,12 +96,25 @@
         ],
         "step": 1.0,
         "reference_system": 25831
+      },
+      "time": {
+        "type": "temporal",
+        "extent": [
+          "2023-01-01T00:00:00Z",
+          "2024-01-01T00:00:00Z"
+        ],
+        "values": [
+          "2023-01-01T00:00:00Z",
+          "2024-01-01T00:00:00Z"
+        ],
+        "count": 2
       }
     },
     "cube:variables": {
       "data": {
         "type": "data",
         "dimensions": [
+          "time",
           "y",
           "x"
         ]
@@ -114,19 +129,13 @@
         "bidx": [
           1
         ],
-        "rescale": [
-          [
-            1.0,
-            27.0
-          ]
-        ],
         "colormap_name": "viridis"
       }
     }
   },
   "assets": {
     "data": {
-      "href": "/data/GeoDataCube_cobertes-sol-v1r0-2023.zarr/",
+      "href": "s3://data/optimised/GeoDataCube_cobertes-sol-v1r0-2023_2024.zarr/",
       "type": "application/vnd.zarr; version=3",
       "title": "Optimised Zarr (GeoZarr multiscales)",
       "roles": [
@@ -158,11 +167,7 @@
       "bands": [
         {
           "name": "data",
-          "data_type": "uint8",
-          "statistics": {
-            "minimum": 1.0,
-            "maximum": 27.0
-          }
+          "data_type": "uint8"
         }
       ],
       "renders": {
@@ -170,12 +175,6 @@
           "title": "data",
           "bidx": [
             1
-          ],
-          "rescale": [
-            [
-              1.0,
-              27.0
-            ]
           ],
           "colormap_name": "viridis"
         }
@@ -185,7 +184,7 @@
   "links": [
     {
       "rel": "self",
-      "href": "items/GeoDataCube_cobertes-sol-v1r0-2023.json",
+      "href": "items/GeoDataCube_cobertes-sol-v1r0-2023_2024.json",
       "type": "application/geo+json"
     },
     {
@@ -205,7 +204,7 @@
     },
     {
       "rel": "xyz",
-      "href": "/tiles/zarr/tiles/WebMercatorQuad/{z}/{x}/{y}.png?url=GeoDataCube_cobertes-sol-v1r0-2023.zarr&variable=data&bidx=1&rescale=1,27&coord_crs=EPSG%3A25831&auto_level=true",
+      "href": "/tiles/zarr/tiles/WebMercatorQuad/{z}/{x}/{y}.png?url=GeoDataCube_cobertes-sol-v1r0-2023_2024.zarr&variable=data&sel=time=2023-01-01T00:00:00Z&bidx=1&coord_crs=EPSG%3A25831&auto_level=true",
       "type": "image/png",
       "title": "TiTiler XYZ (auto level)",
       "render": "visual"

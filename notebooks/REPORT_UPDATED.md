@@ -30,7 +30,7 @@
 | orto_merged | `Geodatacube_orto_2024_2025.zarr` | EPSG:25831 | 0.25 | 2 × 4 × 78 400 × 128 000 `uint8` | 2 | 67 354.9 | 1294 | (1, 4, 4096, 4096) | (1, 4, 512, 512) |
 | ndsm_merged | `Geodatacube_nDSM_2024_2025.zarr` | EPSG:25831 | 1.0 | 2 × 19 600 × 32 000 `float32` | 2 | 2 977.8 | 169 | (1, 2048, 4096) | (1, 512, 512) |
 | sentinel_updated | `Geodatacube_S22024_2025.zarr` | EPSG:32631 | 10.0 | 240 × 10 × 1 960 × 3 200 `uint16` | 240 | 1 106.5 | 189 | (1, 10, 1024, 1024) | (1, 10, 256, 256) |
-| cobertes_updated | `GeoDataCube_cobertes-sol-v1r0-2023.zarr` | EPSG:25831 | 1.0 | 19 600 × 32 000 `uint8` | static | 18.5 | 47 | (4096, 4096) | (512, 512) |
+| cobertes_updated | `GeoDataCube_cobertes-sol-v1r0-2023_2024.zarr` | EPSG:25831 | 1.0 | 2 × 19 600 × 32 000 `uint8` | 2 | 18.5 | 47 | (1, 4096, 4096) | (1, 512, 512) |
 
 
 **Extents (logical, metres)** match the source delivery (half-pixel / 10 m offsets unchanged):

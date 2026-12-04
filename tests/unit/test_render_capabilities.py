@@ -74,7 +74,7 @@ def test_categorical_capability_reads_geoaicubes_attrs() -> None:
 def test_cobertes_infers_categorical() -> None:
     access = get_store_access_from_env()
     assert access.local is not None
-    store_id = "GeoDataCube_cobertes-sol-v1r0-2023.zarr"
+    store_id = "GeoDataCube_cobertes-sol-v1r0-2023_2024.zarr"
     path = access.local.local_zarr_root() / store_id
     if not path.is_dir():
         pytest.skip("cobertes store missing")

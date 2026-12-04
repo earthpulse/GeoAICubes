@@ -11,7 +11,7 @@ from geoaicubes.api.schemas.inventory import ZarrInventoryList, ZarrStoreInvento
 from geoaicubes.config import get_store_access_from_env
 from geoaicubes.io.inventory import discover_store_ids
 
-_DEMO_STORE = "GeoDataCube_cobertes-sol-v1r0-2023.zarr"
+_DEMO_STORE = "GeoDataCube_cobertes-sol-v1r0-2023_2024.zarr"
 _STORE_FIELD_NAMES = frozenset(ZarrStoreInventory.model_fields.keys())
 
 
@@ -78,21 +78,25 @@ def test_inventory_golden_store_schema_fields(client: TestClient) -> None:
     assert parsed.uri == access.store_s3_uri(_DEMO_STORE)
     assert parsed.path == access.local.store_host_path(_DEMO_STORE)
     assert parsed.status == "ok"
-    assert parsed.dims == ["y", "x"]
+    assert parsed.dims == ["time", "y", "x"]
     assert parsed.crs == "EPSG:25831"
     assert parsed.extent is not None
     assert parsed.extent.crs == "EPSG:25831"
     assert len(parsed.extent.bbox) == 4
-    assert parsed.time is None
+    assert parsed.time is not None
+    assert parsed.time.count == 2
+    assert parsed.time.start.startswith("2023-01-01")
+    assert parsed.time.end.startswith("2024-01-01")
 
     assert len(parsed.variables) == 1
     variable = parsed.variables[0]
     assert variable.name == "data"
     assert variable.dtype == "uint8"
-    assert variable.shape == [19600, 32000]
+    assert variable.shape == [2, 19600, 32000]
 
     assert "data" in parsed.nodata
     assert "data" in parsed.chunks
+    assert parsed.chunks["data"]["time"] == 1
     assert parsed.chunks["data"]["y"] == 512
     assert parsed.chunks["data"]["x"] == 512
 
