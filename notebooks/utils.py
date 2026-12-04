@@ -4,8 +4,11 @@ from __future__ import annotations
 
 import json
 import re
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
+
+import joblib
 
 import matplotlib.colors as mcolors
 import matplotlib.pyplot as plt
@@ -16,17 +19,42 @@ from sklearn.metrics import confusion_matrix
 from geoaicubes.perf.zarr_inventory import zarr_perf_inventory
 
 __all__ = [
+    "PatchClassifierArtifact",
     "balanced_sampling_summary",
     "class_histogram_df",
     "flatten_zarr_dict",
     "legend_color_to_mpl",
     "legend_cmap_from_df",
     "legend_df_from_data_array",
+    "load_patch_classifier_artifact",
     "plot_confusion_matrix",
     "plot_legend_histogram",
     "write_updated_report_md",
     "zarr_perf_inventory",
 ]
+
+
+@dataclass(frozen=True)
+class PatchClassifierArtifact:
+    """Demo notebook joblib bundle (sklearn + patch feature meta)."""
+
+    estimator: Any
+    feature_columns: tuple[str, ...]
+    patch_size: int
+    n_channels: int
+
+
+def load_patch_classifier_artifact(path: Path | str) -> PatchClassifierArtifact:
+    raw = joblib.load(path)
+    if not isinstance(raw, dict) or "model" not in raw:
+        msg = f"expected joblib dict with 'model', got {type(raw).__name__}"
+        raise TypeError(msg)
+    return PatchClassifierArtifact(
+        estimator=raw["model"],
+        feature_columns=tuple(raw["feature_columns"]),
+        patch_size=int(raw["patch_size"]),
+        n_channels=int(raw["n_channels"]),
+    )
 
 
 def flatten_zarr_dict(

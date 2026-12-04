@@ -53,9 +53,24 @@ _DEFAULT_CLASS_PALETTE_RGBA: tuple[tuple[int, int, int, int], ...] = (
 )
 
 
+_ZARR_VAR_ENCODING_KEYS = frozenset(
+    {
+        "chunks",
+        "shards",
+        "compressors",
+        "filters",
+        "serializer",
+        "cache_metadata",
+        "write_empty_chunks",
+        "chunk_key_encoding",
+        "fill_value",
+    }
+)
+
+
 def encoding_subset(encoding: dict[str, Any]) -> dict[str, Any]:
-    """Drop xarray-only encoding keys before ``to_zarr``."""
-    return {k: v for k, v in encoding.items() if k != "source"}
+    """Keep only keys accepted by xarray's Zarr v3 writer."""
+    return {k: v for k, v in encoding.items() if k in _ZARR_VAR_ENCODING_KEYS}
 
 
 def encoding_from_template(

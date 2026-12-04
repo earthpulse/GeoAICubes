@@ -8,6 +8,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 
 import numpy as np
 import pandas as pd
+import xarray as xr
 from tqdm.auto import tqdm
 
 from geoaicubes.processing.labels import ClassPixelSamples
@@ -30,6 +31,52 @@ def _resolve_max_workers(max_workers: int | None) -> int:
     if max_workers is not None:
         return max(1, max_workers)
     return os.cpu_count() or 1
+
+
+_CHANNEL_DIM_NAMES = ("band", "bands", "channel", "channels")
+
+
+def _resolve_channel_dim(da: xr.DataArray, channel_dim: str | None) -> str | None:
+    if channel_dim is not None:
+        if channel_dim not in da.dims:
+            msg = f"channel_dim {channel_dim!r} not in {da.dims}"
+            raise ValueError(msg)
+        return channel_dim
+    for name in _CHANNEL_DIM_NAMES:
+        if name in da.dims:
+            return name
+    return None
+
+
+def dataarray_block_reader(
+    da: xr.DataArray,
+    *,
+    channel_dim: str | None = None,
+) -> BlockReader3D:
+    """Build a :data:`BlockReader3D` from a multiband ``(…, y, x)`` DataArray.
+
+    Slabs are returned as ``(channels, y, x)``. When a channel dimension is
+    present (``band``, ``bands``, …), it is transposed to the leading axis.
+    """
+    if "y" not in da.dims or "x" not in da.dims:
+        msg = f"expected y and x dimensions, got {da.dims}"
+        raise ValueError(msg)
+    ch = _resolve_channel_dim(da, channel_dim)
+
+    def read(y0: int, y1: int, x0: int, x1: int) -> np.ndarray:
+        block = da.isel(y=slice(y0, y1), x=slice(x0, x1))
+        if ch is not None:
+            block = block.transpose(ch, "y", "x")
+            return block.values
+        values = block.values
+        if values.ndim == 2:
+            return values[np.newaxis, ...]
+        if values.ndim != 3:
+            msg = f"expected 2-D or multiband slab, got shape {values.shape}"
+            raise ValueError(msg)
+        return values
+
+    return read
 
 
 def volume_block_reader(volume: np.ndarray) -> BlockReader3D:
@@ -204,6 +251,7 @@ __all__ = [
     "BlockReader3D",
     "PatchTileGroup",
     "coarse_to_fine_window",
+    "dataarray_block_reader",
     "extract_patch_features",
     "group_patch_reads",
     "labeled_patch_feature_dataframe",
