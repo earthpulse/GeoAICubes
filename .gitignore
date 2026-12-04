@@ -13,3 +13,5 @@ __pycache__/
 .env
 *.joblib
 *.pt
+checkpoints/
+lightning_logs/

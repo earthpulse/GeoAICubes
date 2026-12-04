@@ -20,6 +20,7 @@ __all__ = [
     "class_histogram_df",
     "flatten_zarr_dict",
     "legend_color_to_mpl",
+    "legend_cmap_from_df",
     "legend_df_from_data_array",
     "plot_confusion_matrix",
     "plot_legend_histogram",
@@ -137,6 +138,26 @@ def legend_df_from_data_array(da: Any) -> pd.DataFrame:
     legend_df = legend_df.sort_values("value").reset_index(drop=True)
     legend_df["mpl_rgba"] = legend_df["color"].map(legend_color_to_mpl)
     return legend_df
+
+
+def legend_cmap_from_df(
+    legend_df: pd.DataFrame,
+    *,
+    num_bins: int | None = None,
+    missing_color: tuple[float, float, float, float] = (0.5, 0.5, 0.5, 1.0),
+) -> tuple[mcolors.ListedColormap, mcolors.BoundaryNorm]:
+    """Listed colormap + norm for discrete ``geoaicubes_legend`` class codes."""
+    if num_bins is None:
+        num_bins = int(legend_df["value"].max()) + 1
+    colors: list[tuple[float, float, float, float]] = [missing_color] * num_bins
+    for row in legend_df.itertuples(index=False):
+        v = int(row.value)
+        if 0 <= v < num_bins:
+            colors[v] = row.mpl_rgba
+    cmap = mcolors.ListedColormap(colors, name="cobertes_geoaicubes")
+    bounds = np.arange(num_bins + 1) - 0.5
+    norm = mcolors.BoundaryNorm(bounds, cmap.N)
+    return cmap, norm
 
 
 def class_histogram_df(
