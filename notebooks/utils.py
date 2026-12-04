@@ -11,6 +11,7 @@ import matplotlib.colors as mcolors
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
+from sklearn.metrics import confusion_matrix
 
 from geoaicubes.perf.zarr_inventory import zarr_perf_inventory
 
@@ -20,6 +21,7 @@ __all__ = [
     "flatten_zarr_dict",
     "legend_color_to_mpl",
     "legend_df_from_data_array",
+    "plot_confusion_matrix",
     "plot_legend_histogram",
     "write_updated_report_md",
     "zarr_perf_inventory",
@@ -156,6 +158,53 @@ def class_histogram_df(
     if total:
         hist_df["fraction_of_legend_classes"] = hist_df["pixels"] / total
     return hist_df
+
+
+def plot_confusion_matrix(
+    y_true: np.ndarray | pd.Series,
+    y_pred: np.ndarray | pd.Series,
+    *,
+    legend_df: pd.DataFrame | None = None,
+    normalize: str | None = "true",
+    title: str = "Confusion matrix (rows = true class, cols = predicted)",
+    cmap: str = "Blues",
+) -> plt.Figure:
+    """Heatmap of sklearn ``confusion_matrix`` with optional ``geoaicubes_legend`` tick labels."""
+    y_true = np.asarray(y_true)
+    y_pred = np.asarray(y_pred)
+    labels = np.sort(np.unique(np.concatenate([y_true, y_pred])))
+    if normalize:
+        cm = confusion_matrix(y_true, y_pred, labels=labels, normalize=normalize)
+    else:
+        cm = confusion_matrix(y_true, y_pred, labels=labels)
+
+    n = len(labels)
+    side = max(8.0, min(0.22 * n + 4, 24.0))
+    fig, ax = plt.subplots(figsize=(side, side))
+    im = ax.imshow(cm, interpolation="nearest", cmap=cmap, vmin=0, vmax=1 if normalize else None)
+    fig.colorbar(im, ax=ax, fraction=0.046, pad=0.04)
+
+    if legend_df is not None:
+        lut = legend_df.set_index("value")["label"].to_dict()
+        tick_labels = [
+            f"{int(v)}\n{lut.get(int(v), '?')[:20]}" for v in labels
+        ]
+    else:
+        tick_labels = [str(int(v)) for v in labels]
+
+    ax.set(
+        xticks=np.arange(n),
+        yticks=np.arange(n),
+        xticklabels=tick_labels,
+        yticklabels=tick_labels,
+        ylabel="True class",
+        xlabel="Predicted class",
+        title=title,
+    )
+    plt.setp(ax.get_xticklabels(), rotation=90, ha="center", fontsize=max(5, 10 - n // 25))
+    plt.setp(ax.get_yticklabels(), fontsize=max(5, 10 - n // 25))
+    fig.tight_layout()
+    return fig
 
 
 def plot_legend_histogram(
