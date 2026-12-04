@@ -64,7 +64,7 @@ Contract: API inventory shapes (`src/geoaicubes/api/schemas/inventory.py`) and v
 - **Action (http):** From S1 inventory JSON, pick the first store with `status === "ok"` and a non-empty `tile_url_template`. Resolve one template (prepend `http://localhost:8000` if relative). Substitute `{z}=10`, `{x}=512`, `{y}=512` (adjust if template uses different zoom). `curl -sf -o /dev/null -w "%{http_code} %{content_type}\n" "<tile-url>"`.
 - **Expect (http):** **200** and `image/png` (or `image/jpeg`).
 - **Action (browser):** On the same store’s renderable variable row, enable the **visibility** checkbox. Optionally click **Fit extent (selected)** if enabled. `browser_take_screenshot` → screenshot path above.
-- **Expect (user-visible):** Map shows OSM basemap; after toggle, overlay loads without breaking the map (no blank tile pane). Screenshot documents sidebar + map with at least one layer toggled on.
+- **Expect (user-visible):** Map shows ICGC orthophoto basemap (default RGB); layer control bottom-left can switch basemap style; after toggle, overlay loads without breaking the map (no blank tile pane). Screenshot documents sidebar + map with at least one layer toggled on.
 - **Notes:** If no ok store has templates, fail S4 and note blockers in the report. TiTiler is mounted on the API at `/tiles/zarr` — tile URLs must stay under `localhost:8000`, not MinIO.
 
 ### S5 — Validation errors `[browser]` + `[http]`

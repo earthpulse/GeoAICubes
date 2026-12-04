@@ -39,6 +39,7 @@
           <button
             type="button"
             class="row-main"
+            aria-pressed={layer.layerId === selectedLayerId}
             onclick={() => onSelect(layer.layerId)}
           >
             <span class="row-label">{rowLabel(layer)}</span>

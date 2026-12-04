@@ -3,6 +3,8 @@
   import L from 'leaflet'
   import { tileUrlForLayer } from './api/client.ts'
   import { extentToLatLngBounds, unionLatLngBounds } from './geo/extent.ts'
+  import { ICGC_DEFAULT_BASE_LAYER_LABEL, icgcBasemapLayers } from './geo/icgcBasemap.ts'
+  import { CUBE_TILE_PANE, initMapPanes } from './geo/mapPanes.ts'
   import { TILE_PX, cubeTileLayerOptions } from './geo/tileZoom.ts'
 
   /**
@@ -31,10 +33,10 @@
       zoom: 8,
       maxZoom: 21,
     })
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      attribution: '&copy; OpenStreetMap contributors',
-      maxZoom: 21,
-    }).addTo(map)
+    initMapPanes(map)
+    const baseLayers = icgcBasemapLayers()
+    baseLayers[ICGC_DEFAULT_BASE_LAYER_LABEL].addTo(map)
+    L.control.layers(baseLayers, undefined, { position: 'bottomleft' }).addTo(map)
 
     return () => {
       map?.remove()
@@ -83,6 +85,7 @@
         overlayById.delete(layer.layerId)
       }
       const tileLayer = L.tileLayer(url, {
+        pane: CUBE_TILE_PANE,
         opacity: 0.85,
         attribution: 'GeoAICubes API / TiTiler',
         crossOrigin: false,

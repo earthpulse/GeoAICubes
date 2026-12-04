@@ -177,7 +177,16 @@ export function createInventoryState(apiBase: string): InventoryState {
     void enrichStoreProfile(target.storeId)
   }
 
+  function clearLayerSelection() {
+    selectedLayerId = null
+    mapLayers = mapLayers.map((layer) => ({ ...layer, visible: false }))
+  }
+
   function selectLayer(layerId: string) {
+    if (selectedLayerId === layerId) {
+      clearLayerSelection()
+      return
+    }
     applyLayerSelection(layerId)
   }
 
