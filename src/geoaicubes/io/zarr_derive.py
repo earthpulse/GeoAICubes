@@ -301,7 +301,8 @@ def class_colormap_and_legend(
     cmap: dict[int, list[int]] = {}
     legend: list[dict[str, Any]] = []
     for code in sorted(class_names):
-        rgba = list(palette[code % len(palette)])
+        idx = code if 0 <= code < len(palette) else code % len(palette)
+        rgba = list(palette[idx])
         cmap[code] = rgba
         if code in omit_legend_for:
             continue

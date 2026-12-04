@@ -23,6 +23,7 @@ from geoaicubes.api.schemas.inventory import (
     ZarrStoreInventory,
 )
 from geoaicubes.config import StoreAccess, get_store_access_from_env
+from geoaicubes.io.cube import load_cube
 from geoaicubes.io.inventory_cache import get_inventory_cache
 from geoaicubes.io.perf_inventory import (
     build_store_performance_profile,
@@ -33,7 +34,7 @@ from geoaicubes.io.render import (
     infer_store_render_capabilities,
     titiler_query_from_defaults,
 )
-from geoaicubes.io.s3 import get_s3_filesystem, zarr_mapper_for_uri
+from geoaicubes.io.s3 import get_s3_filesystem
 
 logger = logging.getLogger(__name__)
 
@@ -155,18 +156,16 @@ def introspect_store(
 
 
 def _open_dataset(access: StoreAccess, store_id: str) -> xr.Dataset:
-    target = access.store_open_target(store_id)
-    if access.mode == "s3":
-        assert isinstance(target, str)
-        mapper = zarr_mapper_for_uri(target, access.s3)
-        return xr.open_zarr(mapper, consolidated=True)
-    path = Path(target)
-    return xr.open_zarr(path, consolidated=True)
+    return load_cube(store_id, access=access)
 
 
 def open_dataset_for_tests(access: StoreAccess, store_id: str) -> xr.Dataset:
-    """Open a demo Zarr store on disk or S3 (tests and notebooks)."""
-    return _open_dataset(access, store_id)
+    """Open a demo Zarr store on disk or S3 (tests and notebooks).
+
+    Prefer :func:`geoaicubes.load_cube` / :func:`geoaicubes.io.cube.load_cube`
+    in new code.
+    """
+    return load_cube(store_id, access=access)
 
 
 def _build_ok_inventory(

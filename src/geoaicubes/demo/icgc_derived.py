@@ -7,6 +7,10 @@ from pathlib import Path
 import xarray as xr
 
 from geoaicubes.config import StorageConfigError, lookup_env, project_root
+from geoaicubes.demo.cobertes_v1r0 import (
+    ICGC_COBERTES_V1R0_CLASSES,
+    mcsc_v1r0_palette_rgba,
+)
 from geoaicubes.io import zarr_derive as zd
 
 UPDATED_STORES: dict[str, str] = {
@@ -31,45 +35,8 @@ DEMO_S2_BAND_NAMES = (
     "B12",
 )
 
-DEMO_COBERTES_CLASSES: dict[int, str] = {
-    0: "No data / background",
-    1: "Artificial surfaces",
-    2: "Urban fabric",
-    3: "Industrial, commercial, transport",
-    4: "Mines, dumps, construction",
-    5: "Artificial non-agricultural",
-    6: "Agricultural areas",
-    7: "Arable land",
-    8: "Permanent crops",
-    9: "Pastures",
-    10: "Heterogeneous agriculture",
-    11: "Forest and semi-natural",
-    12: "Forests",
-    13: "Scrub and herbaceous",
-    14: "Open spaces with little vegetation",
-    15: "Wetlands",
-    16: "Water bodies",
-}
-
-_DEMO_COBERTES_PALETTE: tuple[tuple[int, int, int, int], ...] = (
-    (0, 0, 0, 0),
-    (128, 128, 128, 255),
-    (220, 20, 60, 255),
-    (255, 69, 0, 255),
-    (210, 105, 30, 255),
-    (255, 215, 0, 255),
-    (255, 250, 205, 255),
-    (255, 255, 0, 255),
-    (255, 165, 0, 255),
-    (173, 255, 47, 255),
-    (154, 205, 50, 255),
-    (34, 139, 34, 255),
-    (0, 100, 0, 255),
-    (107, 142, 35, 255),
-    (189, 183, 107, 255),
-    (0, 139, 139, 255),
-    (0, 0, 255, 255),
-)
+# Full MCSC v1r0 raster taxonomy (41 classes). Prefer this over the old 16-entry summary.
+DEMO_COBERTES_CLASSES = ICGC_COBERTES_V1R0_CLASSES
 
 
 def resolve_source_root(explicit: Path | None) -> Path:
@@ -189,10 +156,10 @@ def _transform_cobertes(ds: xr.Dataset) -> xr.Dataset:
     return zd.attach_categorical_metadata(
         ds,
         "data",
-        DEMO_COBERTES_CLASSES,
-        palette_rgba=_DEMO_COBERTES_PALETTE,
+        ICGC_COBERTES_V1R0_CLASSES,
+        palette_rgba=mcsc_v1r0_palette_rgba(),
         long_name="land cover class (cobertes del sòl v1r0)",
-        derived_note="cobertes with colormap + legend attrs (demo)",
+        derived_note="merged cobertes 2023+2024; MCSC v1r0 41-class colormap + legend",
     )
 
 
@@ -213,7 +180,7 @@ def build_cobertes_merged(
         dim_order=("time", "y", "x"),
         data_chunks=(1, 512, 512),
         data_shards=(1, 4096, 4096),
-        derived_note="merged cobertes 2023+2024; colormap + legend attrs (demo)",
+        derived_note="merged cobertes 2023+2024; MCSC v1r0 41-class colormap + legend",
     )
 
 

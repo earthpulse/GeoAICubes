@@ -15,6 +15,7 @@ from geoaicubes.perf.manifest import (
 )
 from geoaicubes.perf.readers import READERS, ReaderSpec, inner_chunk_map, open_handle
 from geoaicubes.perf.rows import RunRow, read_rows, write_rows
+from geoaicubes.perf.zarr_inventory import zarr_perf_inventory
 
 __all__ = [
     "MANIFEST_VERSION",
@@ -28,4 +29,5 @@ __all__ = [
     "read_rows",
     "valid_s2_positions",
     "write_rows",
+    "zarr_perf_inventory",
 ]

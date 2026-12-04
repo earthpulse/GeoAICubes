@@ -86,4 +86,5 @@ def test_cobertes_infers_categorical() -> None:
     assert cap.defaults.colormap
     assert len(cap.legend) > 0
     assert cap.legend[0].label == DEMO_COBERTES_CLASSES[1]
-    assert cap.defaults.colormap[1] == [128, 128, 128, 255]
+    assert len(cap.legend) >= 40
+    assert cap.defaults.colormap[1] == [255, 255, 0, 255]

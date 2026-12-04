@@ -177,7 +177,9 @@ def _arrays_from_zarr_json(root: dict[str, Any]) -> dict[str, dict[str, Any]]:
         if chunk_shape and arr.get("shape"):
             counts = _chunk_counts(arr["shape"], chunk_shape)
             nbytes = _dtype_nbytes(arr.get("data_type", "float32"))
+            info["chunk_counts_per_dim"] = counts
             info["num_chunks"] = math.prod(counts)
+            info["logical_bytes_per_array_chunk"] = math.prod(chunk_shape) * nbytes
             inner = info.get("shard_inner_chunk_shape")
             if inner:
                 info["logical_bytes_per_inner_chunk"] = math.prod(inner) * nbytes
