@@ -1,5 +1,9 @@
 import type { ZarrInventoryList, MapLayer, ZarrStoreInventory } from '../types/inventory.ts'
-import { buildTileUrlFromTemplate, templateExtension } from '../render/buildTileUrl.ts'
+import {
+  buildTileUrlFromTemplate,
+  templateExtension,
+  visualizationPairs,
+} from '../render/buildTileUrl.ts'
 import { timeDimNameFromCap, timeLabelAtIndex } from '../render/timeSelection.ts'
 
 export class ApiError extends Error {
@@ -134,4 +138,70 @@ export function tileUrlForLayer(
       tilesize,
     ),
   )
+}
+
+/**
+ * Tile URL that shows *change* instead of imagery for one layer view.
+ *
+ * The layer's own view stays the "before" side and `against` is the "after" side, so
+ * toggling change never reinterprets what the pane already shows - it swaps that
+ * pane's pixels for a diff against something else. Both sides go through
+ * {@link visualizationPairs}, so their band and time selectors are built by the rule
+ * the ordinary tile uses.
+ *
+ * Two deliberate choices:
+ *  - **PNG, no exception.** The API rejects `webp` here: it is lossy at q75 and would
+ *    blend the 0/1 boundary into colours that are not on the legend.
+ *  - **The store id goes in the URL, not the resolved path.** `a_url`/`b_url` are
+ *    passed to the API which resolves them, so a URL captured on localhost stays valid
+ *    wherever the catalog is served from - the same reason inventory templates use
+ *    store ids.
+ */
+export function changeTileUrlForLayer(
+  apiBase: string,
+  layer: MapLayer,
+  against: MapLayer,
+  tilesize?: number,
+): string {
+  const pairs: [string, string][] = [
+    ...sidePairs('a', layer),
+    ...sidePairs('b', against),
+  ]
+  if (tilesize && tilesize !== 256) {
+    pairs.push(['tilesize', String(tilesize)])
+  }
+  const query = pairs
+    .map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v)}`)
+    .join('&')
+  return `${apiBase}/tiles/change/WebMercatorQuad/{z}/{x}/{y}.png?${query}`
+}
+
+/** `a_url` / `a_variable` / `a_sel` … for one side of a change comparison. */
+function sidePairs(prefix: 'a' | 'b', layer: MapLayer): [string, string][] {
+  const pairs: [string, string][] = [
+    [`${prefix}_url`, layer.storeId],
+    [`${prefix}_variable`, layer.variable],
+  ]
+  const cap = layer.store.render_capabilities?.[layer.variable]
+  if (!cap) {
+    const lab = timeLabelAtIndex(layer.store, cap, layer.timeIndex)
+    const tDim = timeDimNameFromCap(cap) ?? 'time'
+    if (lab) {
+      pairs.push([`${prefix}_sel`, `${tDim}=${lab}`])
+    }
+    return pairs
+  }
+  const timeLabel = timeLabelAtIndex(layer.store, cap, layer.timeIndex)
+  for (const [key, value] of visualizationPairs(
+    cap,
+    layer.renderState ?? { mode: cap.defaults.mode, bandDim: null, bandSelection: [] },
+    timeLabel,
+    layer.variable,
+    layer.store,
+  )) {
+    if (key === 'sel') {
+      pairs.push([`${prefix}_sel`, value])
+    }
+  }
+  return pairs
 }

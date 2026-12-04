@@ -103,6 +103,27 @@ function appendVisParams(
   variable: string,
   store: ZarrStoreInventory,
 ) {
+  for (const pair of visualizationPairs(cap, state, timeLabel, variable, store)) {
+    pairs.push(pair)
+  }
+}
+
+/**
+ * Query pairs that define *what a tile looks like* for one layer view.
+ *
+ * Split out of {@link appendVisParams} so a change tile can describe both of its
+ * sides with the same rule the ordinary layer uses. Two hand-written band/time
+ * builders would eventually disagree, and the disagreement would show up as
+ * "change" that is really a band-selection artefact.
+ */
+export function visualizationPairs(
+  cap: RenderCapability,
+  state: LayerRenderState,
+  timeLabel: string | null,
+  variable: string,
+  store: ZarrStoreInventory,
+): [string, string][] {
+  const pairs: [string, string][] = []
   const defaults = cap.defaults
   const mode: RenderMode = state.mode
   const sel: Record<string, string[]> = { ...defaults.sel }
@@ -137,7 +158,7 @@ function appendVisParams(
     for (const [lo, hi] of rescale) {
       pairs.push(['rescale', `${lo},${hi}`])
     }
-    return
+    return pairs
   }
 
   if (mode === 'categorical') {
@@ -149,11 +170,12 @@ function appendVisParams(
       const [lo, hi] = defaults.rescale[0] ?? [0, 255]
       pairs.push(['rescale', `${lo},${hi}`])
     }
-    return
+    return pairs
   }
 
   const [lo, hi] = defaults.rescale[0] ?? [0, 3000]
   pairs.push(['rescale', `${lo},${hi}`])
+  return pairs
 }
 
 export function initialRenderState(cap: RenderCapability): LayerRenderState {
@@ -186,8 +208,7 @@ export function buildTileUrlFromTemplate(
   variable: string,
   timeIndex: number,
   tilesize?: number,
-): string {
-  const withExt = templateExtension(template, cap, state)
+): string {  const withExt = templateExtension(template, cap, state)
   if (!cap || !state) {
     return withExt
   }

@@ -1,6 +1,25 @@
 <script>
-  /** @type {{ layers: import('./types/inventory.ts').MapLayer[], selectedLayerId: string | null, onSelect: (layerId: string) => void }} */
-  let { layers, selectedLayerId, onSelect } = $props()
+  /**
+   * One layer picker. In compare mode two of these exist side by side, so each side
+   * picks its own layer independently.
+   *
+   * @type {{
+   *   title: string,
+   *   layers: import('./types/inventory.ts').MapLayer[],
+   *   selectedLayerId: string | null,
+   *   otherSelectedLayerId?: string | null,
+   *   onSelect: (layerId: string) => void,
+   *   onFocus?: () => void,
+   * }}
+   */
+  let {
+    title,
+    layers,
+    selectedLayerId,
+    otherSelectedLayerId = null,
+    onSelect,
+    onFocus,
+  } = $props()
 
   /** @param {import('./types/inventory.ts').MapLayer} layer */
   function rowLabel(layer) {
@@ -25,8 +44,8 @@
   }
 </script>
 
-<section class="layer-list" aria-labelledby="layer-list-heading">
-  <h2 id="layer-list-heading">Layers</h2>
+<section class="layer-list" aria-labelledby={`layer-list-${title}`}>
+  <h2 id={`layer-list-${title}`}>{title}</h2>
   {#if layers.length === 0}
     <p class="empty">No stores in inventory.</p>
   {:else}
@@ -34,13 +53,17 @@
       {#each layers as layer (layer.layerId)}
         <li
           class:selected={layer.layerId === selectedLayerId}
+          class:on-other-side={layer.layerId === otherSelectedLayerId}
           class:placeholder={!layer.variable}
         >
           <button
             type="button"
             class="row-main"
             aria-pressed={layer.layerId === selectedLayerId}
-            onclick={() => onSelect(layer.layerId)}
+            onclick={() => {
+              onFocus?.()
+              onSelect(layer.layerId)
+            }}
           >
             <span class="row-label">{rowLabel(layer)}</span>
             <span class="badge" class:error={layer.status === 'error'}>
@@ -93,6 +116,12 @@
   li.selected {
     border-color: var(--accent);
     box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 35%, transparent);
+  }
+
+  /* Also chosen on the opposite side: still selectable, just marked. */
+  li.on-other-side .row-label::after {
+    content: ' ·';
+    color: var(--text-muted);
   }
 
   li.placeholder {

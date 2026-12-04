@@ -85,6 +85,64 @@ def test_key_ignores_non_tile_paths() -> None:
     assert tile_cache_key(_scope(path=TILE, method="POST")) is None
 
 
+CHANGE_TILE = "/tiles/change/WebMercatorQuad/13/4151/3048.png"
+_CHANGE_QUERY = b"a_url=/d/a.zarr&a_variable=data&b_url=/d/b.zarr&b_variable=data"
+
+
+def test_change_tiles_are_cached() -> None:
+    """An uncached change tile re-reads *two* windows, so it must not miss the cache."""
+    assert tile_cache_key(_scope(path=CHANGE_TILE, query=_CHANGE_QUERY)) is not None
+
+
+def test_key_namespaces_the_route() -> None:
+    """A /tiles/change key must never collide with a /tiles/zarr one."""
+    assert tile_cache_key(_scope(path=CHANGE_TILE, query=_CHANGE_QUERY)) != (
+        tile_cache_key(_scope(path=TILE, query=_CHANGE_QUERY))
+    )
+
+
+def test_change_key_distinguishes_the_two_sides() -> None:
+    swapped = b"b_url=/d/a.zarr&b_variable=data&a_url=/d/b.zarr&a_variable=data"
+    assert tile_cache_key(_scope(path=CHANGE_TILE, query=_CHANGE_QUERY)) != (
+        tile_cache_key(_scope(path=CHANGE_TILE, query=swapped))
+    )
+
+
+def test_change_key_versions_both_stores(tmp_path) -> None:
+    """Rebuilding only ``b_url`` must invalidate the key, not just ``a_url``.
+
+    Folding in one store's token - the behaviour a bare ``query["url"]`` lookup gives -
+    would serve a stale diff forever after the target store is rewritten, because the
+    request never changes.
+    """
+    a = tmp_path / "a.zarr"
+    b = tmp_path / "b.zarr"
+    for store in (a, b):
+        store.mkdir()
+        (store / "zarr.json").write_text("{}")
+
+    query = f"a_url={a}&a_variable=data&b_url={b}&b_variable=data".encode()
+    scope = _scope(path=CHANGE_TILE, query=query)
+    before = tile_cache_key(scope)
+
+    (b / "zarr.json").write_text("{}" * 40)
+    assert tile_cache_key(scope) != before
+
+    (a / "zarr.json").write_text("{}" * 80)
+    assert tile_cache_key(scope) != before
+
+
+def test_plain_tile_key_still_versions_its_store(tmp_path) -> None:
+    """The bare ``url`` parameter must keep working alongside the prefixed ones."""
+    store = tmp_path / "s.zarr"
+    store.mkdir()
+    (store / "zarr.json").write_text("{}")
+    scope = _scope(query=f"url={store}&variable=data".encode())
+    before = tile_cache_key(scope)
+    (store / "zarr.json").write_text("{}" * 40)
+    assert tile_cache_key(scope) != before
+
+
 def test_canonical_query_keeps_value_order() -> None:
     assert canonical_query(b"b=2&a=1&a=0") == {"a": ["1", "0"], "b": ["2"]}
 

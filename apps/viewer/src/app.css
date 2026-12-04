@@ -140,6 +140,37 @@ body {
   }
 }
 
+/* Left/Right switcher above the single compare column. */
+.side-switch {
+  display: flex;
+  gap: 0.35rem;
+  flex-shrink: 0;
+}
+
+.side-switch button {
+  flex: 1;
+  font-size: 0.8125rem;
+  padding: 0.4rem 0.65rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+  font-weight: 500;
+}
+
+.side-switch button.active {
+  border-color: var(--accent);
+  background: #ecfdf5;
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.side-switch button:not(.active):hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
 .sidebar {
   display: flex;
   flex-direction: column;
@@ -230,4 +261,35 @@ body {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 8px;
+}
+
+/* Layer swipe compare (MapView sideBySide.ts) — wrapper ignores events; only divider drags */
+.leaflet-sbs {
+  position: absolute;
+  inset: 0;
+  z-index: 401;
+  pointer-events: none;
+  overflow: visible;
+}
+
+.leaflet-sbs-divider {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 28px;
+  margin-left: -14px;
+  background: linear-gradient(
+    to right,
+    transparent 0,
+    transparent 11px,
+    #fff 11px,
+    #fff 17px,
+    transparent 17px,
+    transparent 100%
+  );
+  box-shadow: none;
+  cursor: ew-resize;
+  pointer-events: auto;
+  touch-action: none;
+  filter: drop-shadow(0 0 4px rgba(0, 0, 0, 0.45));
 }

@@ -303,6 +303,57 @@ def _class_table_from_cf_flags(da: xr.DataArray) -> dict[int, str] | None:
     return dict(zip(codes, names, strict=True))
 
 
+#: Label substrings that mark a class as "not real data" rather than a land-cover type.
+#: The demo taxonomy writes ``0: "No data / background"``; the pattern keeps the
+#: detection working for an ICGC taxonomy revision without a code change.
+_BACKGROUND_LABEL_HINTS = ("no data", "nodata", "background", "unmapped", "fill")
+
+
+def background_values(da: xr.DataArray) -> list[float]:
+    """Values that mean "no data here", read from metadata, in priority order.
+
+    A change tile must not treat ``background -> class`` as change: those pixels are
+    newly covered, not reclassified, and in the demo AOI they dominate the real signal.
+    The class rasters carry **no** ``_FillValue``/``nodata`` attribute, only the class
+    table, so rio-tiler's mask is fully opaque and cannot answer this - the metadata
+    below is the only source.
+
+    Order matters only for readability; callers union the result. Empty means the
+    raster has no known background and every pixel is comparable.
+    """
+    found: list[float] = []
+    for key in ("_FillValue", "nodata", "missing_value"):
+        raw = da.attrs.get(key)
+        if raw is not None:
+            found.extend(_as_float_list(raw))
+
+    class_table = _parse_class_table_attr(da) or _class_table_from_cf_flags(da)
+    if class_table:
+        for code, label in class_table.items():
+            if _looks_like_background(label):
+                found.append(float(code))
+
+    # Deduplicate, keeping the first spelling of each value.
+    out: list[float] = []
+    for value in found:
+        if not any(value == seen for seen in out):
+            out.append(value)
+    return out
+
+
+def _as_float_list(raw: object) -> list[float]:
+    try:
+        values = np.atleast_1d(raw).astype(float)
+    except (TypeError, ValueError):
+        return []
+    return [float(v) for v in values.tolist() if np.isfinite(v)]
+
+
+def _looks_like_background(label: str) -> bool:
+    text = label.strip().lower()
+    return any(hint in text for hint in _BACKGROUND_LABEL_HINTS)
+
+
 def _categorical_viz_from_metadata(
     da: xr.DataArray,
 ) -> tuple[dict[int, list[int]], list[LegendEntry]] | None:

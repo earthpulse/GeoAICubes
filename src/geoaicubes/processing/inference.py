@@ -65,12 +65,26 @@ def _resolve_slab_workers(
     return max(1, cpus // block_workers)
 
 
+def _load_estimator_from_joblib_path(path: str) -> Any:
+    raw = joblib.load(path, mmap_mode="r")
+    if isinstance(raw, dict) and "model" in raw:
+        return raw["model"]
+    return raw
+
+
 def _init_block_worker(
-    estimator_bytes: bytes,
+    estimator_bytes: bytes | None,
     read_block_factory: ReadBlockFactory,
+    estimator_path: str | None = None,
 ) -> None:
     global _BLOCK_ESTIMATOR, _BLOCK_READ_BLOCK
-    _BLOCK_ESTIMATOR = joblib.load(BytesIO(estimator_bytes))
+    if estimator_path:
+        _BLOCK_ESTIMATOR = _load_estimator_from_joblib_path(estimator_path)
+    elif estimator_bytes is not None:
+        _BLOCK_ESTIMATOR = joblib.load(BytesIO(estimator_bytes))
+    else:
+        msg = "estimator_bytes or estimator_path required for process pool workers"
+        raise RuntimeError(msg)
     _BLOCK_READ_BLOCK = read_block_factory()
 
 
@@ -161,6 +175,7 @@ def predict_patch_features_on_grid(
     patch_size: int,
     n_channels: int,
     estimator: Any | None = None,
+    estimator_path: str | os.PathLike[str] | None = None,
     read_block_factory: ReadBlockFactory | None = None,
     block_size: int = 512,
     group_tile: int = 128,
@@ -182,10 +197,10 @@ def predict_patch_features_on_grid(
     predict_fn, read_block
         Used when ``block_workers == 1``. Either *predict_fn* or *estimator*
         must be set.
-    estimator, read_block_factory
-        Required when ``block_workers > 1`` (process pool). *read_block_factory*
-        must be a picklable top-level callable; each worker calls it once at
-        startup to open its own reader.
+    estimator, estimator_path, read_block_factory
+        Required when ``block_workers > 1`` (process pool). Prefer
+        *estimator_path* for large joblib bundles (mmap per worker). Each worker
+        calls *read_block_factory* once at startup for its own reader.
     max_workers
         Thread pool size for **slab** reads inside each block. When
         *block_workers* > 1 and this is omitted, defaults to
@@ -250,12 +265,20 @@ def predict_patch_features_on_grid(
             )
             _apply_block(y0, y1, x0, x1, block)
     else:
-        if read_block_factory is None or estimator is None:
-            msg = "block_workers > 1 requires read_block_factory and estimator"
+        if read_block_factory is None:
+            msg = "block_workers > 1 requires read_block_factory"
             raise ValueError(msg)
-        buf = BytesIO()
-        joblib.dump(estimator, buf)
-        estimator_bytes = buf.getvalue()
+        if estimator_path is None and estimator is None:
+            msg = "block_workers > 1 requires estimator or estimator_path"
+            raise ValueError(msg)
+        estimator_bytes: bytes | None = None
+        init_path: str | None = None
+        if estimator_path is not None:
+            init_path = str(estimator_path)
+        else:
+            buf = BytesIO()
+            joblib.dump(estimator, buf)
+            estimator_bytes = buf.getvalue()
         jobs = [
             _SpatialBlockJob(
                 y0,
@@ -274,7 +297,7 @@ def predict_patch_features_on_grid(
         with ProcessPoolExecutor(
             max_workers=block_workers,
             initializer=_init_block_worker,
-            initargs=(estimator_bytes, read_block_factory),
+            initargs=(estimator_bytes, read_block_factory, init_path),
         ) as pool:
             futures = [pool.submit(_process_pool_block, job) for job in jobs]
             completed = as_completed(futures)

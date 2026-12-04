@@ -12,6 +12,7 @@ __pycache__/
 .pytest_cache/
 .env
 *.joblib
+notebooks/artifacts/
 *.pt
 checkpoints/
 lightning_logs/

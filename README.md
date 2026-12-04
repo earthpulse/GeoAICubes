@@ -19,7 +19,8 @@ Install [uv](https://docs.astral.sh/uv/getting-started/installation/) (macOS/Lin
 
 ```bash
 curl -LsSf https://astral.sh/uv/install.sh | sh
-uv sync
+uv sync                    # API, CLI, tests (no PyTorch)
+uv sync --extra notebooks  # + Jupyter / RF–UNet notebook stack
 ```
 
 Quality checks (also on GitHub Actions for `main` / PRs):
@@ -42,6 +43,7 @@ make up-d         # API + UI + MinIO in Docker
 | API | `make api` | http://localhost:8000/health · OpenAPI http://localhost:8000/docs |
 | Inventory | (API up) | `GET /api/v1/inventory/zarr` |
 | Tiles | (API up) | `/tiles/zarr/tiles/WebMercatorQuad/{z}/{x}/{y}.png?...` |
+| Change tiles | (API up) | `/tiles/change/WebMercatorQuad/{z}/{x}/{y}.png?a_url=…&b_url=…` |
 | Viewer | `make ui` | http://localhost:5173 |
 | MinIO (optional) | `make minio-up` | S3 :9000, console :9001 |
 
@@ -390,6 +392,40 @@ Sized by **bytes**, not entries, so one store's large PNGs cannot evict another'
 ```bash
 curl -s localhost:8000/health/cache   # hits, misses, bytes, budget
 ```
+
+### Change tiles (on-the-fly diff)
+
+`GET /tiles/change/WebMercatorQuad/{z}/{x}/{y}.png` renders the difference between two
+reads of (possibly) two stores as one 0/1 tile. Both sides are named with an `a_`/`b_`
+prefix, so a store can be compared against **itself at another date**:
+
+```bash
+curl -s -D - -o /tmp/change.png \
+  "localhost:8000/tiles/change/WebMercatorQuad/14/8289/6092.png\
+?a_url=GeoDataCube_cobertes-sol-v1r0-2023_2024.zarr&a_variable=data&a_sel=time=2023-01-01\
+&b_url=GeoDataCube_cobertes-sol-v1r0-2023_2024.zarr&b_variable=data&b_sel=time=2024-01-01\
+&tilesize=512"
+# X-Geoaicubes-Change-Comparable / X-Geoaicubes-Change-Changed report the pixel counts
+```
+
+In the viewer it is the **Change detection** panel on the focused side: pick a target
+and the **Layer / Change** switch below it flips that pane between its own imagery and
+the diff. The other pane keeps showing imagery throughout. The target is remembered
+while toggled off, so flipping back does not ask for the date again.
+The diff itself lives in `processing/change.py` (shared with the materialised D2.2
+change map), the route in `api/change_tiles.py`.
+
+| Decision | Reason |
+|---|---|
+| `1` changed / `0` same / transparent elsewhere | `0` is fully transparent so the basemap (or the other pane) reads through unchanged area |
+| PNG only, `webp` → 400 | rio-tiler's WebP is lossy at q75 and would blend the 0/1 boundary into off-legend colours |
+| One shared pyramid level for both sides | `overviews/L8` is 8 m in `cobertes` but 2 m in `orto`; levels are paired by *resolution*, not by name, or every class boundary reads as change |
+| Background classes excluded | `0` is "No data / background" and the stores carry no `_FillValue`, so without this "newly mapped" is reported as "reclassified" |
+| Cache key versions **every** `*_url` | a two-store tile must invalidate when *either* store is rebuilt, not just the first |
+| Out-of-bounds → transparent 200 | the pair can have different extents; Leaflet shows a broken tile for anything else |
+
+Cost: one change tile reads **two** windows, so a cold viewport is ~2× a normal one.
+Warm it is ~2 ms, and a flat mask compresses to ~1–4 KiB.
 
 Disable with `GEOAICUBES_TILE_CACHE__MB=0` or `GEOAICUBES_TILE_CACHE__ENABLED=false`.
 

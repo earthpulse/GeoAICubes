@@ -222,7 +222,9 @@ def main() -> int:
     module.to(device)
 
     cob_ds = load_cube(args.cobertes_store)
-    orto_da = load_cube(args.orto_store)["data"].isel(time=args.orto_time_index)
+    orto_da = load_cube(args.orto_store, chunks={})["data"].isel(
+        time=args.orto_time_index
+    )
     grid_h = int(cob_ds["data"].sizes["y"])
     grid_w = int(cob_ds["data"].sizes["x"])
     log.info("Coarse grid %s × %s", grid_h, grid_w)

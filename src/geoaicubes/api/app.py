@@ -11,6 +11,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from geoaicubes import __version__
+from geoaicubes.api.change_tiles import router as change_tiles_router
 from geoaicubes.api.routes import health, inventory
 from geoaicubes.api.stac_api import CatalogFiles, mount_stac_api
 from geoaicubes.api.stac_static import mount_data, mount_stac
@@ -103,6 +104,10 @@ def create_app(**kwargs: Any) -> FastAPI:
     app.include_router(health.router)
     app.include_router(inventory.router, prefix="/api/v1")
     mount_zarr_tiler(app)
+    # A sibling of /tiles/zarr, not a route inside it: TilerFactory owns
+    # /tiles/zarr/tiles/{tms}/{z}/{x}/{y} and a literal segment there would depend on
+    # matching order.
+    app.include_router(change_tiles_router)
     mount_data(app)
 
     # The STAC API routes are registered before the static mount so the landing page,

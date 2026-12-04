@@ -71,6 +71,14 @@ _TILE_PATH = re.compile(
     r"(?:\.(?P<ext>[A-Za-z0-9]+))?/?$"
 )
 
+#: ``/tiles/change/{tileMatrixSetId}/{z}/{x}/{y}[.{format}]`` - the two-source diff.
+#: Cached on the same terms as a normal tile, and worth more: one miss reads *two*
+#: windows, so an uncached change layer would be twice the cost of an uncached layer.
+_CHANGE_PATH = re.compile(
+    r"^/tiles/change/(?P<tms>[^/]+)/(?P<z>\d+)/(?P<x>\d+)/(?P<y>\d+)"
+    r"(?:\.(?P<ext>[A-Za-z0-9]+))?/?$"
+)
+
 #: Headers that must not be replayed from a stored response.
 #:
 #: ``date``/``server``/``transfer-encoding`` describe *this* connection, not the image;
@@ -202,21 +210,15 @@ def tile_cache_key(scope: Scope) -> str | None:
         return None
     match = _TILE_PATH.match(scope.get("path", ""))
     if match is None:
+        match = _CHANGE_PATH.match(scope.get("path", ""))
+    if match is None:
         return None
 
     query = canonical_query(scope.get("query_string", b""))
-
-    # Fold in the store's current version. A bare store id is resolved the same way the
-    # reader resolves it, so the token describes what the request will actually open.
-    url_values = query.get("url") or []
-    version = "unknown"
-    if url_values:
-        try:
-            version = store_version(resolve_tile_target(url_values[0]))
-        except Exception:
-            logger.debug("could not version store for %r", url_values[0], exc_info=True)
+    version = _store_versions(query)
 
     payload = {
+        "path": scope.get("path", ""),
         "tms": match.group("tms"),
         "z": match.group("z"),
         "x": match.group("x"),
@@ -227,6 +229,34 @@ def tile_cache_key(scope: Scope) -> str | None:
     }
     encoded = json.dumps(payload, sort_keys=True, separators=(",", ":")).encode()
     return hashlib.blake2b(encoded, digest_size=16).hexdigest()
+
+
+def _store_versions(query: dict[str, list[str]]) -> dict[str, str]:
+    """Version token per store named in the query, keyed by parameter name.
+
+    A change tile names **two** stores (``a_url``/``b_url``). Folding in only the
+    first - which is what a bare ``query["url"]`` lookup does - means an ``a_url``
+    rebuild invalidates the key while a ``b_url`` rebuild does not, and the stale diff
+    is served forever because the request never changes.
+
+    Any parameter ending in ``url`` is covered, so this keeps working if the prefix
+    convention grows (``c_url`` for a three-way comparison, say). Bare ``url`` (the
+    ordinary tiler) is included by the same rule.
+    """
+    out: dict[str, str] = {}
+    for name in sorted(query):
+        if not name.endswith("url"):
+            continue
+        values = query[name]
+        if not values:
+            continue
+        try:
+            target = resolve_tile_target(values[0])
+            out[name] = store_version(target)
+        except Exception:
+            logger.debug("could not version store for %r", values[0], exc_info=True)
+            out[name] = "unknown"
+    return out or {"url": "unknown"}
 
 
 def _header(headers: list[tuple[bytes, bytes]], name: bytes) -> bytes:

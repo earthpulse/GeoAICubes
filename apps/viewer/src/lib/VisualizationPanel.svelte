@@ -9,41 +9,19 @@
   } from './types/inventory.ts'
 
   /**
+   * Renders the controls for one already-resolved layer view. The caller decides
+   * *which* layer that is (left or right side), so the panel needs no selection state
+   * of its own.
+   *
    * @type {{
-   *   store: ZarrStoreInventory | null,
-   *   layers: MapLayer[],
-   *   selectedLayerId: string | null,
-   *   onRenderChange: (layerId: string, state: LayerRenderState) => void,
+   *   layer: MapLayer | null,
+   *   onRenderChange: (state: LayerRenderState) => void,
    * }}
    */
-  let { store, layers, selectedLayerId, onRenderChange } = $props()
+  let { layer, onRenderChange } = $props()
 
-  const activeLayer = $derived.by(() => {
-    if (!store) {
-      return null
-    }
-    const picked = selectedLayerId
-      ? layers.find(
-          (l) =>
-            l.layerId === selectedLayerId &&
-            l.storeId === store.id &&
-            l.variable &&
-            l.status === 'ok',
-        )
-      : null
-    if (picked) {
-      return picked
-    }
-    const renderable = layers.filter(
-      (l) => l.storeId === store.id && l.variable && l.status === 'ok',
-    )
-    const primaryVar = Object.entries(store.render_capabilities ?? {}).find(
-      ([, c]) => c.primary,
-    )?.[0]
-    return (
-      renderable.find((l) => l.variable === primaryVar) ?? renderable[0] ?? null
-    )
-  })
+  const store = $derived(/** @type {ZarrStoreInventory | null} */ (layer?.store ?? null))
+  const activeLayer = $derived(layer)
 
   const capability = $derived.by((): RenderCapability | null => {
     if (!activeLayer) {
@@ -87,7 +65,7 @@
     } else if (mode === 'single' && bandDim) {
       bandSelection = [bandSelection[0] ?? labels[0]].filter(Boolean)
     }
-    onRenderChange(activeLayer.layerId, {
+    onRenderChange({
       ...activeLayer.renderState,
       mode,
       bandSelection,
@@ -98,7 +76,7 @@
     if (!activeLayer || !capability || !bandDim) {
       return
     }
-    onRenderChange(activeLayer.layerId, {
+    onRenderChange({
       ...activeLayer.renderState,
       bandSelection: [label],
     })
@@ -116,7 +94,7 @@
       activeLayer.renderState.bandSelection[2] ?? defaults[2] ?? '',
     ]
     next[idx] = label
-    onRenderChange(activeLayer.layerId, {
+    onRenderChange({
       ...activeLayer.renderState,
       bandSelection: next,
     })
@@ -138,7 +116,7 @@
         <label class="radio">
           <input
             type="radio"
-            name="render-mode"
+            name={`render-mode-${activeLayer.layerId}-${activeLayer.timeIndex}`}
             value={mode}
             checked={activeLayer.renderState.mode === mode}
             onchange={() => setMode(/** @type {RenderMode} */ (mode))}

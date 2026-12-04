@@ -45,7 +45,8 @@ def configure_orto_reader(store_id: str, *, time_index: int) -> None:
 
 def orto_read_block_factory():
     """One Zarr reader per worker process (picklable top-level factory)."""
-    da = load_cube(_ORTO_STORE)["data"].isel(time=_ORTO_TIME_INDEX)
+    # chunks={} keeps Dask aligned to Zarr — chunks=None would load ~40 GiB orto RAM.
+    da = load_cube(_ORTO_STORE, chunks={})["data"].isel(time=_ORTO_TIME_INDEX)
     return dataarray_block_reader(da)
 
 
@@ -85,14 +86,18 @@ def parse_args() -> argparse.Namespace:
     p.add_argument(
         "--block-workers",
         type=int,
-        default=min(8, os.cpu_count() or 4),
-        help="Process pool size for spatial blocks",
+        default=1,
+        help=(
+            "Process pool size for spatial blocks (default: 1). "
+            "The demo RF joblib is multi-GB in RAM per process; "
+            "use slab threads (--slab-workers) instead of many block workers."
+        ),
     )
     p.add_argument(
         "--slab-workers",
         type=int,
         default=None,
-        help="Threads per block for orto slab reads (default: cpus // block_workers)",
+        help="Threads per block for orto slab reads (default: all CPUs if block-workers=1)",
     )
     p.add_argument(
         "--inference-time",
@@ -140,7 +145,19 @@ def main() -> int:
     )
     load_dotenv(NOTEBOOKS_DIR / ".env", override=True)
 
-    bundle = load_patch_classifier_artifact(args.artifact)
+    artifact_path = args.artifact.expanduser().resolve()
+    if args.block_workers > 1:
+        artifact_gib = artifact_path.stat().st_size / (1024**3)
+        log.warning(
+            "block-workers=%s: each process loads the RF (~%.0f GiB RAM each for "
+            "a %.1f GiB artifact). Prefer --block-workers 1 unless you have "
+            "enough memory.",
+            args.block_workers,
+            artifact_gib * 4,
+            artifact_gib,
+        )
+
+    bundle = load_patch_classifier_artifact(artifact_path)
     log.info(
         "Loaded classifier patch_size=%s n_channels=%s",
         bundle.patch_size,
@@ -166,11 +183,13 @@ def main() -> int:
             n_blocks,
         )
 
+    use_process_pool = args.block_workers > 1
     pred = predict_patch_features_on_grid(
         None,
         None,
         coarse_shape,
-        estimator=bundle.estimator,
+        estimator=None if use_process_pool else bundle.estimator,
+        estimator_path=str(artifact_path) if use_process_pool else None,
         read_block_factory=orto_read_block_factory,
         scale=args.fine_per_coarse,
         patch_size=bundle.patch_size,

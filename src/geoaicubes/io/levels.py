@@ -163,9 +163,60 @@ def _level_from_query_cached(
     )
 
 
+def store_levels(store: str | Path) -> list[Level]:
+    """Every level a store exposes, base first, memoised.
+
+    Same sources as :func:`level_from_query` (GeoZarr ``multiscales.layout`` first,
+    group scan as fallback) but returns the whole list. Callers that must pick *one*
+    level across two stores - change detection diffing a pair - need the full ladder
+    to find a factor both sides share; asking each store for its own best level
+    independently is what produces mismatched resolutions.
+
+    ``[]`` for a store with no pyramid, which callers read as "L0 only".
+    """
+    return list(_store_levels_cached(str(store)))
+
+
+@lru_cache(maxsize=_LEVEL_CACHE_MAX)
+def _store_levels_cached(store: str) -> tuple[Level, ...]:
+    """Uncached body of :func:`store_levels`.
+
+    Memoised for the same reason as level selection: a serving process sees one entry
+    per store, and this runs before the tile cache can help.
+    """
+    layout_levels = _levels_from_layout(store)
+    if layout_levels is not None:
+        return tuple(layout_levels)
+
+    from geoaicubes.io.store_cache import overview_groups
+
+    try:
+        groups = overview_groups(store)
+    except Exception:
+        logger.debug("could not list overview groups for %s", store, exc_info=True)
+        return ()
+    if not groups:
+        return ()
+
+    out: list[Level] = []
+    try:
+        out.append(base_level(store))
+    except Exception:
+        logger.debug("could not read base resolution for %s", store, exc_info=True)
+    for group in groups:
+        try:
+            level = level_for_group(store, group)
+        except Exception:
+            level = None
+        if level is not None:
+            out.append(level)
+    return tuple(out)
+
+
 def clear_level_cache() -> None:
     """Drop memoised selections (after rewriting a store's ``overviews/`` group)."""
     _level_from_query_cached.cache_clear()
+    _store_levels_cached.cache_clear()
 
 
 def level_cache_info() -> Any:

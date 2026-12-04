@@ -1436,19 +1436,11 @@ name = "geoaicubes"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [
-    { name = "albumentations" },
     { name = "dask" },
     { name = "fastapi" },
-    { name = "geopandas" },
-    { name = "jupyter" },
-    { name = "leafmap" },
-    { name = "lightning" },
-    { name = "matplotlib" },
     { name = "pydantic-settings" },
     { name = "s3fs" },
-    { name = "scikit-learn" },
     { name = "titiler-xarray" },
-    { name = "torch" },
     { name = "tqdm" },
     { name = "typer" },
     { name = "uvicorn", extra = ["standard"] },
@@ -1456,40 +1448,55 @@ dependencies = [
     { name = "zarr" },
 ]
 
+[package.optional-dependencies]
+notebooks = [
+    { name = "albumentations" },
+    { name = "geopandas" },
+    { name = "jupyter" },
+    { name = "leafmap" },
+    { name = "lightning" },
+    { name = "matplotlib" },
+    { name = "scikit-learn" },
+    { name = "torch" },
+]
+
 [package.dev-dependencies]
 dev = [
     { name = "httpx" },
     { name = "pytest" },
     { name = "ruff" },
+    { name = "scikit-learn" },
 ]
 
 [package.metadata]
 requires-dist = [
-    { name = "albumentations", specifier = ">=2.0.8" },
+    { name = "albumentations", marker = "extra == 'notebooks'", specifier = ">=2.0.8" },
     { name = "dask", specifier = ">=2024.6.0" },
     { name = "fastapi", specifier = ">=0.115,<1" },
-    { name = "geopandas", specifier = ">=1.2.0" },
-    { name = "jupyter", specifier = ">=1.1.1" },
-    { name = "leafmap", specifier = ">=0.64.7" },
-    { name = "lightning", specifier = ">=2.6.6" },
-    { name = "matplotlib", specifier = ">=3.11.2" },
+    { name = "geopandas", marker = "extra == 'notebooks'", specifier = ">=1.2.0" },
+    { name = "jupyter", marker = "extra == 'notebooks'", specifier = ">=1.1.1" },
+    { name = "leafmap", marker = "extra == 'notebooks'", specifier = ">=0.64.7" },
+    { name = "lightning", marker = "extra == 'notebooks'", specifier = ">=2.6.6" },
+    { name = "matplotlib", marker = "extra == 'notebooks'", specifier = ">=3.11.2" },
     { name = "pydantic-settings", specifier = ">=2.6" },
     { name = "s3fs", specifier = ">=2024.6.0" },
-    { name = "scikit-learn", specifier = ">=1.9.1" },
+    { name = "scikit-learn", marker = "extra == 'notebooks'", specifier = ">=1.9.1" },
     { name = "titiler-xarray", extras = ["full"], specifier = ">=2.4.1" },
-    { name = "torch", specifier = ">=2.15.0" },
+    { name = "torch", marker = "extra == 'notebooks'", specifier = ">=2.15.0" },
     { name = "tqdm", specifier = ">=4.66" },
     { name = "typer", specifier = ">=0.15,<1" },
     { name = "uvicorn", extras = ["standard"], specifier = ">=0.32,<1" },
     { name = "xarray", specifier = ">=2026.9.0" },
     { name = "zarr", specifier = ">=3.4.2" },
 ]
+provides-extras = ["notebooks"]
 
 [package.metadata.requires-dev]
 dev = [
     { name = "httpx", specifier = ">=0.28.1" },
     { name = "pytest", specifier = ">=9.2.0" },
     { name = "ruff", specifier = ">=0.17.6" },
+    { name = "scikit-learn", specifier = ">=1.9.1" },
 ]
 
 [[package]]

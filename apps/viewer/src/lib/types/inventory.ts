@@ -154,4 +154,10 @@ export interface MapLayer {
   timeIndex: number
   store: ZarrStoreInventory
   renderState: LayerRenderState
+  /**
+   * When set, this layer renders the change between itself and this target instead
+   * of its own imagery. Only ever set on a resolved comparison layer, never on the
+   * layer list entries in inventory state.
+   */
+  changeAgainst?: MapLayer | null
 }

@@ -5,24 +5,29 @@ description = "EarthPulse GeoAICubes — ICGC datacloud demo stack"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
-    "albumentations>=2.0.8",
     "dask>=2024.6.0",
     "fastapi>=0.115,<1",
-    "geopandas>=1.2.0",
-    "jupyter>=1.1.1",
-    "leafmap>=0.64.7",
-    "lightning>=2.6.6",
-    "matplotlib>=3.11.2",
     "pydantic-settings>=2.6",
     "s3fs>=2024.6.0",
-    "scikit-learn>=1.9.1",
     "titiler-xarray[full]>=2.4.1",
-    "torch>=2.15.0",
     "tqdm>=4.66",
     "typer>=0.15,<1",
     "uvicorn[standard]>=0.32,<1",
     "xarray>=2026.9.0",
     "zarr>=3.4.2",
+]
+
+[project.optional-dependencies]
+# Notebook / offline ML (03_ai_demo, train.py). Not installed in the API Docker image.
+notebooks = [
+    "albumentations>=2.0.8",
+    "geopandas>=1.2.0",
+    "jupyter>=1.1.1",
+    "leafmap>=0.64.7",
+    "lightning>=2.6.6",
+    "matplotlib>=3.11.2",
+    "scikit-learn>=1.9.1",
+    "torch>=2.15.0",
 ]
 
 [project.scripts]
@@ -40,6 +45,7 @@ dev = [
     "httpx>=0.28.1",
     "pytest>=9.2.0",
     "ruff>=0.17.6",
+    "scikit-learn>=1.9.1",
 ]
 
 [tool.pytest.ini_options]
