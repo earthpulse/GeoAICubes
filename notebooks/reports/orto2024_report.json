@@ -1,6 +1,7 @@
 {
   "store": "/home/juan/Desktop/GeoAICubes/data/GEODATACUBE_ZARR_openEO/Geodatacube_orto2024.zarr",
   "label": "orto2024",
+  "mode": "filesystem",
   "on_disk": {
     "encoded_bytes": 35397472318,
     "encoded_mib": 33757.66,
@@ -156,7 +157,7 @@
       "logical_bytes_per_array_chunk": 313600
     }
   },
-  "open_ms": 20.48,
+  "open_ms": 13.55,
   "logical": {
     "crs": "EPSG:25831",
     "extent_xy": [
@@ -238,7 +239,7 @@
       ]
     }
   ],
-  "first_scalar_read_ms": 6.57,
+  "first_scalar_read_ms": 19.86,
   "first_window_read": {
     "selection": {
       "y": "slice(0, 256, None)",
@@ -246,6 +247,6 @@
       "bands": 0
     },
     "logical_bytes": 65536,
-    "ms": 7.62
+    "ms": 16.61
   }
 }
