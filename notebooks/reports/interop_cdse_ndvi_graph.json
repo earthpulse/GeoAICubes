@@ -1,0 +1,110 @@
+{
+  "loadstac1": {
+    "process_id": "load_stac",
+    "arguments": {
+      "bands": [
+        "B04",
+        "B08"
+      ],
+      "spatial_extent": {
+        "west": 2.4669904920612438,
+        "south": 41.682565273769384,
+        "east": 2.4698903676385657,
+        "north": 41.684560101658576
+      },
+      "temporal_extent": [
+        "2024-06-01",
+        "2024-07-01"
+      ],
+      "url": "https://stac.dataspace.copernicus.eu/v1/collections/sentinel-2-l2a/"
+    }
+  },
+  "reducedimension1": {
+    "process_id": "reduce_dimension",
+    "arguments": {
+      "data": {
+        "from_node": "loadstac1"
+      },
+      "dimension": "bands",
+      "reducer": {
+        "process_graph": {
+          "arrayelement1": {
+            "process_id": "array_element",
+            "arguments": {
+              "data": {
+                "from_parameter": "data"
+              },
+              "label": "B08"
+            }
+          },
+          "arrayelement2": {
+            "process_id": "array_element",
+            "arguments": {
+              "data": {
+                "from_parameter": "data"
+              },
+              "label": "B04"
+            }
+          },
+          "subtract1": {
+            "process_id": "subtract",
+            "arguments": {
+              "x": {
+                "from_node": "arrayelement1"
+              },
+              "y": {
+                "from_node": "arrayelement2"
+              }
+            }
+          },
+          "add1": {
+            "process_id": "add",
+            "arguments": {
+              "x": {
+                "from_node": "arrayelement1"
+              },
+              "y": {
+                "from_node": "arrayelement2"
+              }
+            }
+          },
+          "divide1": {
+            "process_id": "divide",
+            "arguments": {
+              "x": {
+                "from_node": "subtract1"
+              },
+              "y": {
+                "from_node": "add1"
+              }
+            },
+            "result": true
+          }
+        }
+      }
+    }
+  },
+  "reducedimension2": {
+    "process_id": "reduce_dimension",
+    "arguments": {
+      "data": {
+        "from_node": "reducedimension1"
+      },
+      "dimension": "t",
+      "reducer": {
+        "process_graph": {
+          "mean1": {
+            "process_id": "mean",
+            "arguments": {
+              "data": {
+                "from_parameter": "data"
+              }
+            },
+            "result": true
+          }
+        }
+      }
+    },
+    "result": true
+  }
+}

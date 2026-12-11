@@ -1,0 +1,111 @@
+{
+  "loadcollection1": {
+    "process_id": "load_collection",
+    "arguments": {
+      "bands": [
+        "B04",
+        "B08"
+      ],
+      "id": "/tmp/geoaicubes-interop-nc-qn2o72zn/field1_s2_subset.nc",
+      "spatial_extent": {
+        "west": 455640.0,
+        "south": 4614670.0,
+        "east": 455880.0,
+        "north": 4614890.0,
+        "crs": "EPSG:32631"
+      },
+      "temporal_extent": [
+        "2024-06-01",
+        "2024-07-01"
+      ]
+    }
+  },
+  "reducedimension1": {
+    "process_id": "reduce_dimension",
+    "arguments": {
+      "data": {
+        "from_node": "loadcollection1"
+      },
+      "dimension": "bands",
+      "reducer": {
+        "process_graph": {
+          "arrayelement1": {
+            "process_id": "array_element",
+            "arguments": {
+              "data": {
+                "from_parameter": "data"
+              },
+              "index": 1
+            }
+          },
+          "arrayelement2": {
+            "process_id": "array_element",
+            "arguments": {
+              "data": {
+                "from_parameter": "data"
+              },
+              "index": 0
+            }
+          },
+          "subtract1": {
+            "process_id": "subtract",
+            "arguments": {
+              "x": {
+                "from_node": "arrayelement1"
+              },
+              "y": {
+                "from_node": "arrayelement2"
+              }
+            }
+          },
+          "add1": {
+            "process_id": "add",
+            "arguments": {
+              "x": {
+                "from_node": "arrayelement1"
+              },
+              "y": {
+                "from_node": "arrayelement2"
+              }
+            }
+          },
+          "divide1": {
+            "process_id": "divide",
+            "arguments": {
+              "x": {
+                "from_node": "subtract1"
+              },
+              "y": {
+                "from_node": "add1"
+              }
+            },
+            "result": true
+          }
+        }
+      }
+    }
+  },
+  "reducedimension2": {
+    "process_id": "reduce_dimension",
+    "arguments": {
+      "data": {
+        "from_node": "reducedimension1"
+      },
+      "dimension": "time",
+      "reducer": {
+        "process_graph": {
+          "mean1": {
+            "process_id": "mean",
+            "arguments": {
+              "data": {
+                "from_parameter": "data"
+              }
+            },
+            "result": true
+          }
+        }
+      }
+    },
+    "result": true
+  }
+}
