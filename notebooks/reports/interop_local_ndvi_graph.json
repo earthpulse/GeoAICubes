@@ -6,7 +6,7 @@
         "B04",
         "B08"
       ],
-      "id": "/tmp/geoaicubes-interop-nc-qn2o72zn/field1_s2_subset.nc",
+      "id": "/tmp/geoaicubes-openeo-nc-he71kv3k/openeo_subset.nc",
       "spatial_extent": {
         "west": 455640.0,
         "south": 4614670.0,
