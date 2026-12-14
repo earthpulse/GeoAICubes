@@ -138,14 +138,9 @@ Relative to source-year probes in [REPORT.md](REPORT.md), cobertes/nDSM/Sentinel
 
 ---
 
-## Recommended next steps
+## Repeating the checks
 
-1. **Orto:** document damaged 2025 tile when AOI is frozen (G1); re-run `01_data_preparation` inventory JSON if timings changed.
-2. **Library:** wire `UPDATED_STORES` paths and band/legend attrs into `src/geoaicubes/io/inventory.py` and demo Compose env (`data/updated/`).
-3. **I1/I3:** run NDVI and chip reads on `sentinel_updated` and `cobertes_updated` using named bands and legend attrs.
-4. **Publication:** after orto fix, benchmark MinIO/EOTDL reads for merged orto (largest object count) and merged nDSM (2-step time).
-
----
+Use the [current preparation workflow](../docs/data.md) for a fresh build. Compare the time coordinates, class table and recorded damaged regions before reusing a snapshot.
 
 ## Related files
 

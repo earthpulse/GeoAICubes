@@ -18,6 +18,7 @@ The CLI reads storage settings from the environment, so source the template firs
 ```bash
 # From the repository root
 set -a && . config/.env.example && set +a
+export GEOAICUBES_LOCAL__ROOT=data/updated  # reference tree
 ```
 
 Check the library can see the data and record what it is measuring:

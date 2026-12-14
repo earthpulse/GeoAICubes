@@ -11,6 +11,7 @@ for layout decisions and the [experiment recipes](../reproducibility.md) for new
 | What was the starting point? | [Baseline study](../performance-report.md) and [aggregated rows](../../notebooks/REPORT_PERF.md) | Initial bottlenecks before building overviews |
 | Which layouts were built? | [Construction record](../optimised-zarr-build-report.md) | Arrays, metadata, compression and disk usage |
 | How did reads change? | [Paired comparison](../performance-optimised-report.md) | Matched local and S3 results and missing cases |
+| Which NDVI graph ran? | [Local graph](../../notebooks/reports/interop_local_ndvi_graph.json), [CDSE graph](../../notebooks/reports/interop_cdse_ndvi_graph.json) and [raster](../../notebooks/reports/interop_cdse_ndvi.tif) | Compare the processing steps and input products separately |
 | How did the classifiers perform? | [RF and U-Net metrics](ai.md) | Different evaluation splits and metrics |
 
 Profiles and generated tables stay next to the notebooks that consume or refresh

@@ -23,3 +23,11 @@ Browser:   follow e2e/scenarios/ui.md
 ```
 
 Details: [`tests/e2e/README.md`](e2e/README.md)
+
+## Interpreting a check
+
+Record the revision, storage mode and which integration tests were skipped.
+Unit checks alone cannot confirm the presence of real stores. Use the
+[viewer walkthrough](e2e/scenarios/ui.md) with the intended data to check
+the selected dates and zoom levels. For experiment outputs review
+[manifest and coverage checks](../docs/reproducibility.md#check-selections-and-coverage).
