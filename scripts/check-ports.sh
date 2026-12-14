@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Fail fast when a host port the default stack needs is already taken.
 #
-# Why this exists: `make compare-up` leaves the geoaicubes-optimised project on the
-# same host ports as `make up` (:8000 / :5173 / :9000-9001). Compose only reports the
+# Why this exists: a second compose project on the same host ports as `make up`
+# (:8000 / :5173 / :9000-9001) fails late. Compose only reports the
 # clash after minio has started and the api bind fails, which reads as "ui came up,
 # api did not" — the ui container is simply the previous stack's, or is left pointing
 # at a dead api. Checking first turns that into one actionable line.

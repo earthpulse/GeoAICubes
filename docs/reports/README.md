@@ -1,7 +1,6 @@
 # Recorded results
 
-These snapshots can be read without opening a cube. Use the paired comparison
-for layout decisions and the [experiment recipes](../reproducibility.md) for new runs.
+These snapshots can be read without opening a cube. Use the paired comparison for layout decisions and the [experiment recipes](../reproducibility.md) for new runs.
 
 | Question | Evidence | Interpretation |
 |---|---|---|
@@ -14,6 +13,4 @@ for layout decisions and the [experiment recipes](../reproducibility.md) for new
 | Which NDVI graph ran? | [Local graph](../../notebooks/reports/interop_local_ndvi_graph.json), [CDSE graph](../../notebooks/reports/interop_cdse_ndvi_graph.json) and [raster](../../notebooks/reports/interop_cdse_ndvi.tif) | Compare the processing steps and input products separately |
 | How did the classifiers perform? | [RF and U-Net metrics](ai.md) | Different evaluation splits and metrics |
 
-Profiles and generated tables stay next to the notebooks that consume or refresh
-them. Raw benchmark directories, weights and checkpoints are separate.
-Keep single inventory timings separate from repeated benchmark samples.
+Profiles and generated tables stay next to the notebooks that consume or refresh them. Raw benchmark directories, weights and checkpoints are separate. Keep single inventory timings separate from repeated benchmark samples.

@@ -1,7 +1,6 @@
 # Recorded land-cover metrics
 
-These values describe one training workflow on 2024 labels. Use
-[training instructions](../ai.md) for a new run.
+These values describe one training workflow on 2024 labels. Use [training instructions](../ai.md) for a new run.
 
 | Model | Evaluation | Metric | Value |
 |---|---|---|---:|
@@ -11,11 +10,6 @@ These values describe one training workflow on 2024 labels. Use
 | RF | Held-out pixels | Macro F1 | 0.1921 |
 | U-Net | Spatial validation region | Macro IoU | 0.0986 |
 
-RF values come from the saved training output before clearing notebook displays.
-U-Net is the recorded validation value for the selected checkpoint. Its weights
-and training log are stored separately. Verify the original run's `val_iou`
-before attributing this value to a checkpoint.
+RF values come from the saved training output before clearing notebook displays. U-Net is the recorded validation value for the selected checkpoint. Its weights and training log are stored separately. Verify the original run's `val_iou` before attributing this value to a checkpoint.
 
-RF sampled pixels and U-Net validation windows have different spatial dependencies.
-Ranking the models requires a common independent test area, consistent masks and
-the same metric. These scores do not establish prediction accuracy on 2025 images.
+RF sampled pixels and U-Net validation windows have different spatial dependencies. Ranking the models requires a common independent test area, consistent masks and the same metric. These scores do not establish prediction accuracy on 2025 images.

@@ -1,12 +1,8 @@
 # GeoAICubes
 
-Explore ICGC orthophotos, Sentinel-2 imagery, surface heights and land cover as
-Xarray datasets. The same Zarr stores support a map viewer, tile API, storage
-benchmarks, land-cover classification and a STAC/openEO workflow.
+Explore ICGC orthophotos, Sentinel-2 imagery, surface heights and land cover as Xarray datasets. The same Zarr stores support a map viewer, tile API, storage benchmarks, land-cover classification and a STAC/openEO workflow.
 
-**Start with the [six notebooks](notebooks/README.md)** for a hands-on tour.
-With prepared stores, go straight to [reading a cube](notebooks/02_data_access.ipynb).
-Without data, browse the [recorded results](docs/reports/README.md) and [static catalogue](catalog/).
+**Start with the [six notebooks](notebooks/README.md)** for a hands-on tour. With prepared stores, go straight to [reading a cube](notebooks/02_data_access.ipynb). Without data, browse the [recorded results](docs/reports/README.md) and [static catalogue](catalog/).
 
 | Goal | Start here |
 |---|---|
@@ -42,9 +38,7 @@ if stores:
         print(cube.sizes)
 ```
 
-To explore the same stores with Docker Compose, run `make up-d`. Check
-[health](http://localhost:8000/health), open the [viewer](http://localhost:5173)
-and select a layer and date. Run `make down` when finished.
+To explore the same stores with Docker Compose, run `make up-d`. Check [health](http://localhost:8000/health), open the [viewer](http://localhost:5173) and select a layer and date. Run `make down` when finished.
 
 ## How the components fit together
 
@@ -62,12 +56,6 @@ flowchart TD
     I --> G
 ```
 
-The Python package lives in [src/geoaicubes](src/geoaicubes/), the web client in
-[apps/viewer](apps/viewer/) and deployment files in [deploy](deploy/).
-See [config](config/), [scripts](scripts/README.md) and [tests](tests/README.md)
-for environment templates, operational tools and checks.
+The Python package lives in [src/geoaicubes](src/geoaicubes/), the web client in [apps/viewer](apps/viewer/) and deployment files in [deploy](deploy/). See [config](config/), [scripts](scripts/README.md) and [tests](tests/README.md) for environment templates, operational tools and checks.
 
-Data, credentials, raw runs, predictions and trained weights are supplied separately.
-U-Net needs an [additional dependency](docs/ai.md). The example classifiers
-illustrate the processing chain. Assess their accuracy independently before using
-predictions for mapping decisions.
+Data, credentials, raw runs, predictions and trained weights are supplied separately. U-Net needs an [additional dependency](docs/ai.md). The example classifiers illustrate the processing chain. Assess their accuracy independently before using predictions for mapping decisions.

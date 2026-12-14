@@ -1,10 +1,6 @@
 # Repeat an experiment
 
-Choose the earliest stage for which you have inputs. The [results index](reports/README.md)
-requires no runtime. To audit a saved run obtain its original directory. To
-generate new measurements record the Git revision, data versions, package
-versions, hardware, storage endpoint region and cache conditions. Keep credentials
-out of the run archive.
+Choose the earliest stage for which you have inputs. The [results index](reports/README.md) requires no runtime. To audit a saved run obtain its original directory. To generate new measurements record the Git revision, data versions, package versions, hardware, storage endpoint region and cache conditions. Keep credentials out of the run archive.
 
 | Starting point | First action | Success check |
 |---|---|---|
@@ -28,18 +24,11 @@ export GEOAICUBES_OPTIMISED__ROOT=data/optimised
 .venv/bin/geoaicubes optimise verify --levels 8,64
 ```
 
-Check the [construction record](optimised-zarr-build-report.md) for expected
-geometry. Base chunks may be hard-linked. Keep them immutable. For a visual
-check use [comparison stacks](deployment.md#side-by-side-compare-stacks-updated-vs-optimised)
-with the same layer, date, location and zoom. Stop them before recording timings.
+Check the [construction record](optimised-zarr-build-report.md) for expected geometry. Base chunks may be hard-linked. Keep them immutable. For a visual check, point the API at each tree in turn with the same layer, date, location and zoom before recording timings.
 
 ## Measure both layouts
 
-The [interactive notebook](../notebooks/03_performance.ipynb) illustrates read
-patterns. The CLI produces the comparable rows. Use Bash from the root.
-The loop below writes eight local runs. For S3 first replicate both trees to
-matching prefixes and supply a trusted, shell-compatible `config/.env`.
-The optional remote run can incur transfer and request charges.
+The [interactive notebook](../notebooks/03_performance.ipynb) illustrates read patterns. The CLI produces the comparable rows. Use Bash from the root. The loop below writes eight local runs. For S3 first replicate both trees to matching prefixes and supply a trusted, shell-compatible `config/.env`. The optional remote run can incur transfer and request charges.
 
 ```bash
 measure_pair() (
@@ -66,10 +55,7 @@ measure_pair local
 # measure_pair s3
 ```
 
-The root and prefix choose the data. The hypothesis only labels the run.
-Named workloads select their own manifest mode and default to three repeats.
-Keep each directory together with its `manifest.json`, `env.json`, `runs.csv`
-and `summary.md`. A successful command alone does not establish complete coverage.
+The root and prefix choose the data. The hypothesis only labels the run. Named workloads select their own manifest mode and default to three repeats. Keep each directory together with its `manifest.json`, `env.json`, `runs.csv` and `summary.md`. A successful command alone does not establish complete coverage.
 
 | Workload | What to compare | Historical manifest SHA prefix |
 |---|---|---|
@@ -80,10 +66,7 @@ and `summary.md`. A successful command alone does not establish complete coverag
 
 ## Check selections and coverage
 
-Run this from the root after collecting local results. Change the backend to
-`s3` for the remote pair. If a pair differs, compare its dates and window
-coordinates before calculating ratios. A match within a pair can still differ
-from a historical run if the underlying dates changed.
+Run this from the root after collecting local results. Change the backend to `s3` for the remote pair. If a pair differs, compare its dates and window coordinates before calculating ratios. A match within a pair can still differ from a historical run if the underlying dates changed.
 
 ```python
 import csv
@@ -110,31 +93,13 @@ for workload in ("io", "ai", "ndvi", "viz"):
         raise ValueError(f"Unmatched selections for {workload}")
 ```
 
-- Match store, scenario, case, reader, cache state and workers. Check missing
-  cases and errors before comparing successful repeats. Use the same statistic
-  on both sides. Speedup equals reference latency divided by optimised latency.
-- Report absent or timed-out rows explicitly. The historical S3 orthophoto
-  baseline lacked completed tile rows. Do not assign zero latency or infer an
-  exact speedup. The corrected cloud AI reference is `baseline-v2-ai-cloud`.
-- For a transfer estimate multiply measured wire bytes per request by the
-  assumed number of uncached requests, then divide by 1,048,576 for MiB.
-  Keep client PNG size, object-store bytes and billable request counts separate.
-  Record rates and cache assumptions for any monetary estimate.
-- Use the [benchmark guide](performance-benchmarks.md) to interpret counters
-  and the [paired study](performance-optimised-report.md) for previous observations.
-  Network latency, hardware and cache state affect wall-clock results.
+- Match store, scenario, case, reader, cache state and workers. Check missing cases and errors before comparing successful repeats. Use the same statistic on both sides. Speedup equals reference latency divided by optimised latency.
+- Report absent or timed-out rows explicitly. The historical S3 orthophoto baseline lacked completed tile rows. Do not assign zero latency or infer an exact speedup. The corrected cloud AI reference is `baseline-v2-ai-cloud`.
+- For a transfer estimate multiply measured wire bytes per request by the assumed number of uncached requests, then divide by 1,048,576 for MiB. Keep client PNG size, object-store bytes and billable request counts separate. Record rates and cache assumptions for any monetary estimate.
+- Use the [benchmark guide](performance-benchmarks.md) to interpret counters and the [paired study](performance-optimised-report.md) for previous observations. Network latency, hardware and cache state affect wall-clock results.
 
 ## Recheck models and interoperability
 
-For RF keep the split seed, class distribution and ordered features. For
-U-Net retain the validation bounds, environment, training log and selected
-checkpoint. Random sampling and GPU operations can change the best epoch.
-Use the same weights to repeat inference. Compare [metrics](reports/ai.md)
-only on matching data and splits.
+For RF keep the split seed, class distribution and ordered features. For U-Net retain the validation bounds, environment, training log and selected checkpoint. Random sampling and GPU operations can change the best epoch. Use the same weights to repeat inference. Compare [metrics](reports/ai.md) only on matching data and splits.
 
-For openEO preserve the Item, field bounds, date interval, graph and backend
-selection. The [local graph](../notebooks/reports/interop_local_ndvi_graph.json),
-[remote graph](../notebooks/reports/interop_cdse_ndvi_graph.json) and
-[remote raster](../notebooks/reports/interop_cdse_ndvi.tif) are saved examples.
-Copy these before rerunning if you need to retain the original files unchanged.
-Compare local numerical agreement separately from remote product differences.
+For openEO preserve the Item, field bounds, date interval, graph and backend selection. The [local graph](../notebooks/reports/interop_local_ndvi_graph.json), [remote graph](../notebooks/reports/interop_cdse_ndvi_graph.json) and [remote raster](../notebooks/reports/interop_cdse_ndvi.tif) are saved examples. Copy these before rerunning if you need to retain the original files unchanged. Compare local numerical agreement separately from remote product differences.

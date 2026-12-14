@@ -1,7 +1,6 @@
 # Command-line reference
 
-Use the installed `.venv/bin/geoaicubes` from the root after [setup](setup.md).
-Append `--help` to a command for its arguments.
+Use the installed `.venv/bin/geoaicubes` from the root after [setup](setup.md). Append `--help` to a command for its arguments.
 
 | Command after `geoaicubes` | Effect |
 |---|---|
@@ -16,5 +15,4 @@ Append `--help` to a command for its arguments.
 | `stac inspect`, `stac validate` | Inspect a store or check catalogue documents |
 | `stac build` | Generate static catalogue files |
 
-Use [experiment recipes](reproducibility.md) for build order, comparison
-pairs and output locations. Run `make help` for the deployment shortcuts.
+Use [experiment recipes](reproducibility.md) for build order, comparison pairs and output locations. Run `make help` for the deployment shortcuts.

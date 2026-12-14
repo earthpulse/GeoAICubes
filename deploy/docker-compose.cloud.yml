@@ -1,8 +1,8 @@
 # S3/OVH overlay for the default stack: same API + viewer, reading Zarr from a remote
 # bucket instead of the bind-mounted data/ tree.
 #
-#   make cloud-up      # foreground, like `make up`
-#   make cloud-down    # stop it
+# Optional overlay: remote bucket instead of bind-mounted data/. Use a separate
+# compose project name so it does not replace the default stack's containers.
 #
 # Why an overlay and not just `--env-file config/.env`: Compose's `environment:` map
 # beats any env file, and the base file hardcodes two values that make cloud mode
@@ -22,7 +22,7 @@
 services:
   minio:
     # Cloud mode reads nothing from MinIO, and leaving it up would hold host ports
-    # 9000/9001 and make `make check-stack` report a healthy service this stack does
+    # 9000/9001 and make `make check-stack` (default project) look healthy for a service this stack does
     # not use. A service carrying a profile that is never activated is excluded from
     # `up` entirely, which is the documented way to disable one from an override.
     # Verified: `config --services` still lists it (that is expected), while the

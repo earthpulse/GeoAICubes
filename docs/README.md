@@ -1,7 +1,6 @@
 # Working with GeoAICubes
 
-Start with [setup](setup.md), then pick the task that matches the files available.
-The [notebooks](../notebooks/README.md) show each operation on real data.
+Start with [setup](setup.md), then pick the task that matches the files available. The [notebooks](../notebooks/README.md) show each operation on real data.
 
 | Task | Guides |
 |---|---|

@@ -18,9 +18,7 @@ ndvi = (nir - red) / (nir + red).where(nir + red != 0)
 print(float(ndvi.mean(skipna=True)))
 ```
 
-Use `isel` for positions and `sel` for coordinate labels. For a bounding box in
-the cube CRS inspect axis order first. On descending northings use
-`y=slice(north, south)`. Inspect nodata and quality flags before interpreting means.
+Use `isel` for positions and `sel` for coordinate labels. For a bounding box in the cube CRS inspect axis order first. On descending northings use `y=slice(north, south)`. Inspect nodata and quality flags before interpreting means.
 
 | Choice | Consequence |
 |---|---|
@@ -29,7 +27,4 @@ the cube CRS inspect axis order first. On descending northings use
 | `access=StoreAccess.filesystem("data/updated")` | Explicit local tree, independent of discovery mode |
 | `mode="s3"` | Read the configured bucket and prefix with the same ID |
 
-Import `StoreAccess` from `geoaicubes.config`. Pass the same access object to
-listing and opening. Leave `consolidated=True` for prepared stores. Load results
-inside the context manager to keep them available afterwards.
-[Continue with RGB, categorical metadata and overviews](../notebooks/02_data_access.ipynb).
+Import `StoreAccess` from `geoaicubes.config`. Pass the same access object to listing and opening. Leave `consolidated=True` for prepared stores. Load results inside the context manager to keep them available afterwards. [Continue with RGB, categorical metadata and overviews](../notebooks/02_data_access.ipynb).

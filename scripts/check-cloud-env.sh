@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Preflight for `make cloud-up`: verify config/.env actually points at a remote bucket.
+# Preflight before starting the cloud compose overlay: verify config/.env points at a remote bucket.
 #
 # Why a separate script: the check has to read and validate five variables, and doing
 # that inline in a Makefile recipe means fighting `$$` escaping (a first attempt
@@ -54,7 +54,7 @@ if [ ${#missing[@]} -gt 0 ]; then
     echo "$env_file is missing a usable value for:"
     printf '  %s\n' "${missing[@]}"
     echo ""
-    echo "Still MinIO dev defaults? 'make cloud-up' reads a remote bucket and"
+    echo "Still MinIO dev defaults? The cloud overlay reads a remote bucket and"
     echo "cannot use the geoaicubes/geoaicubes-dev-only placeholders."
   } >&2
   exit 1
@@ -65,7 +65,7 @@ case "$endpoint" in
   http://minio*|http://localhost*|http://127.0.0.1*)
     {
       echo "$env_file points GEOAICUBES_S3__ENDPOINT_URL at '$endpoint'."
-      echo "That is the local MinIO container. For 'make cloud-up' it must be the"
+      echo "That is the local MinIO container. For the cloud overlay it must be the"
       echo "remote endpoint, e.g. https://s3.gra.perf.cloud.ovh.net"
     } >&2
     exit 1

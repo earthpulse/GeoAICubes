@@ -130,13 +130,7 @@ The curve flattens around **8**: wall clock is limited by client concurrency as 
 
 **Benchmark script:** `scripts/bench_workers.py` — derives tile coordinates from the store extent and rejects rounds with non-200 or tiny bodies (guards against bogus “fast” 404 runs).
 
-```bash
-.venv/bin/python scripts/bench_workers.py 8200 8 3
-make api-workers          # WORKERS=8, no reload
-make api                  # reload + 1 worker (development)
-```
-
-Defaults: code default **1** worker; **8** in `config/.env.example` and Compose for production-shaped demos.
+Defaults: code default **1** worker; **8** in `config/.env.example` and Compose for production-shaped demos. Local development uses `make api` (reload, one worker).
 
 ---
 
@@ -156,7 +150,7 @@ A plain TTL cache would miss new stores or post-`optimise` pyramids. This cache 
 3. Else compare per-store token: local `zarr.json` mtime+size, or S3 `ETag`+size (updates when `optimise` re-consolidates metadata).
 4. Only changed tokens trigger rebuild.
 
-**TTL** (`GEOAICUBES_INVENTORY_CACHE__TTL_S`, default **30**): inside the window, repeated reloads skip even token checks. `?refresh=true` forces rebuild (`make inventory-export` uses this).
+**TTL** (`GEOAICUBES_INVENTORY_CACHE__TTL_S`, default **30**): inside the window, repeated reloads skip even token checks. `?refresh=true` forces rebuild (inventory export uses this).
 
 **S3 validation** runs HEADs concurrently (thread pool, up to 8 workers) — ~280 ms vs ~1.1 s serial for four stores.
 

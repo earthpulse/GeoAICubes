@@ -21,7 +21,7 @@ def list_zarr_stores(
 
     Cached between requests and revalidated against store metadata, so a page reload
     costs nothing while a newly added or rebuilt store is still picked up.
-    ``?refresh=true`` forces a full re-read (`make inventory-export` uses that).
+    ``?refresh=true`` forces a full re-read (inventory export uses that).
     """
     return list_zarr_inventory(use_cache=not refresh)
 

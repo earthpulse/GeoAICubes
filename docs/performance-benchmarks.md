@@ -2,12 +2,9 @@
 
 Performance measurement for the GeoAICubes demo stores. Scenario definitions live in `src/geoaicubes/perf/scenarios/`.
 
-Everything runs through `src/geoaicubes/perf/`. Runs are written to `runs/`, which is
-gitignored — copy the artefacts you want to keep.
+Everything runs through `src/geoaicubes/perf/`. Runs are written to `runs/`, which is gitignored — copy the artefacts you want to keep.
 
-**Results for the current baseline:** see
-[performance-report.md](performance-report.md) — four workloads (io, viz, ai, ndvi),
-local vs cloud, 2026-11-30. That document reports findings; this one explains the tooling.
+**Results for the current baseline:** see [performance-report.md](performance-report.md) — four workloads (io, viz, ai, ndvi), local vs cloud, 2026-11-30. That document reports findings; this one explains the tooling.
 
 ---
 
@@ -27,12 +24,9 @@ Check the library can see the data and record what it is measuring:
 uv run geoaicubes perf env
 ```
 
-That prints JSON: git commit, package versions, CPU count, storage device, and RTT
-(`null` for local runs, since there is no network hop). Nothing secret is included —
-bucket and endpoint names only, never keys.
+That prints JSON: git commit, package versions, CPU count, storage device, and RTT (`null` for local runs, since there is no network hop). Nothing secret is included — bucket and endpoint names only, never keys.
 
-If `uv run` fails with a read-only `.venv` error in a sandboxed shell, call the module
-directly:
+If `uv run` fails with a read-only `.venv` error in a sandboxed shell, call the module directly:
 
 ```bash
 PYTHONPATH=src .venv/bin/python -m geoaicubes.cli perf env
@@ -55,8 +49,7 @@ uv run geoaicubes perf baseline --preset quick --out runs/baseline-local
 uv run geoaicubes perf baseline --preset full --out runs/baseline-local-full
 ```
 
-`quick` = one aligned 256² window per grid, one orto shard-crossing window for contrast,
-one field, 4 dates, 3 repeats. `full` = every window kind × every size × 5 repeats.
+`quick` = one aligned 256² window per grid, one orto shard-crossing window for contrast, one field, 4 dates, 3 repeats. `full` = every window kind × every size × 5 repeats.
 
 ### Narrowing the scope
 
@@ -74,14 +67,11 @@ uv run geoaicubes perf baseline --cache cold
 uv run geoaicubes perf baseline --repeats 10
 ```
 
-`--stores` accepts `orto`, `s2`, `ndsm`, `cobertes`.
-`--readers` accepts `numpy`, `dask-native`, `dask-storage`, `zarr-direct`.
-`--scenarios` accepts `I0`, `I1`, `I2`, `I3`.
+`--stores` accepts `orto`, `s2`, `ndsm`, `cobertes`. `--readers` accepts `numpy`, `dask-native`, `dask-storage`, `zarr-direct`. `--scenarios` accepts `I0`, `I1`, `I2`, `I3`.
 
 ### Running against the bucket
 
-The bucket run is the same benchmark with different storage: same stores, same
-selections, same manifest hash. Only the backend changes.
+The bucket run is the same benchmark with different storage: same stores, same selections, same manifest hash. Only the backend changes.
 
 ```bash
 # config/.env holds the GEOAICUBES_S3__* values (gitignored)
@@ -90,30 +80,13 @@ PYTHONPATH=src .venv/bin/python -m geoaicubes.cli perf baseline --backend s3 \
     --stores s2 --scenarios I1,I3 --readers numpy --out runs/cloud-s2
 ```
 
-Or `make perf-baseline-s3` (it sources `config/.env`, and fails loudly if the file is
-missing).
-
-Start with one store and one reader; a full four-reader cloud sweep multiplies the
-request count by four. Verify `rtt_ms` in `env.json` before believing the `floor ms`
-column.
-
-### Makefile shortcuts
-
-```bash
-make perf-env               # environment record
-make perf-manifest          # write config/benchmarks/manifest-v1.json
-make perf-baseline-local    # quick preset
-make perf-baseline-full     # full preset
-make perf-baseline-s3       # against the configured S3 endpoint
-make perf-compare           # rebuild the markdown report from two runs
-```
+Start with one store and one reader; a full four-reader cloud sweep multiplies the request count by four. Verify `rtt_ms` in `env.json` before believing the `floor ms` column.
 
 ---
 
 ## 3. Workloads and run naming
 
-Each named workload answers one question about the demo stack, and each is
-measured identically against local disk and the object store.
+Each named workload answers one question about the demo stack, and each is measured identically against local disk and the object store.
 
 ```bash
 uv run geoaicubes perf workloads   # list them
@@ -132,9 +105,7 @@ uv run geoaicubes perf workloads   # list them
 runs/<hypothesis>-<workload>-<local|cloud>/
 ```
 
-`<hypothesis>` labels the storage variant under test. `baseline` means the
-unmodified stores. A candidate — a different chunk shape, a reordered reader —
-gets its own name, so experiments never overwrite each other:
+`<hypothesis>` labels the storage variant under test. `baseline` means the unmodified stores. A candidate — a different chunk shape, a reordered reader — gets its own name, so experiments never overwrite each other:
 
 ```
 runs/baseline-io-local/
@@ -148,9 +119,7 @@ runs/baseline-ndvi-cloud/
 runs/timechunk4-ai-cloud/          # a candidate hypothesis
 ```
 
-The backend label is always `local` or `cloud`, not the endpoint name, so a
-directory reads the same whatever bucket a hypothesis was tested against. The
-endpoint, region and bucket are recorded in `env.json` inside the run.
+The backend label is always `local` or `cloud`, not the endpoint name, so a directory reads the same whatever bucket a hypothesis was tested against. The endpoint, region and bucket are recorded in `env.json` inside the run.
 
 ```bash
 uv run geoaicubes perf baseline --workload ai                      # -> baseline-ai-local
@@ -169,8 +138,7 @@ Each run writes a directory:
 | `manifest.json` | The exact frozen selection set |
 | `env.json` | Commit, versions, device, RTT |
 
-The **manifest hash** ties them together: it appears in the start log line, in
-`env.json`, and in every CSV row. Two runs are only comparable if the hash matches.
+The **manifest hash** ties them together: it appears in the start log line, in `env.json`, and in every CSV row. Two runs are only comparable if the hash matches.
 
 ---
 
@@ -200,8 +168,7 @@ One row per repeat. Columns:
 
 ### The three derived quantities that matter
 
-**Amplification** = `wire_bytes / useful_bytes`. How many bytes you paid for per byte
-you wanted.
+**Amplification** = `wire_bytes / useful_bytes`. How many bytes you paid for per byte you wanted.
 
 ```
 < 1x    compression is winning (typical for coarse categorical rasters)
@@ -209,9 +176,7 @@ you wanted.
 > 5x    you are decoding neighbours you did not ask for
 ```
 
-**Latency floor** = `roundtrips × RTT`. Arithmetic, not a measurement. On OVH `gra`
-(RTT ≈ 28.6 ms) a case with 88 round-trips cannot finish faster than ~2.5 s however
-small the payload.
+**Latency floor** = `roundtrips × RTT`. Arithmetic, not a measurement. On OVH `gra` (RTT ≈ 28.6 ms) a case with 88 round-trips cannot finish faster than ~2.5 s however small the payload.
 
 **Useful throughput** = `useful_bytes / elapsed`. Reported in MiB/s in `summary.md`.
 
@@ -284,8 +249,7 @@ baseline done rows=84 seconds=2.0 out=runs/baseline-local
 
 ## 7. Reader strategies
 
-Storage layout and reader configuration are **independent axes**, and they do not rank
-the same way for every workload.
+Storage layout and reader configuration are **independent axes**, and they do not rank the same way for every workload.
 
 | Reader | `chunks=` | Behaviour |
 |---|---|---|
@@ -294,11 +258,7 @@ the same way for every workload.
 | `dask-storage` | inner chunk | Dask aligned to the decode unit, not the stored object |
 | `zarr-direct` | — | zarr only; no xarray, no Dask. The I/O floor |
 
-**Never average latency across readers.** On the local full baseline `numpy` was faster
-than `dask-native` in 64/64 I1 cases (median **4.3×**, range 2.2–10.6×). But through the
-viewer tile path the ordering *inverts*: orto z13 is ~3.4 s with Dask and ~56 s with
-numpy, because a dense array forces materialising the clipped extent. Pick per workload,
-and always report which reader produced a number.
+**Never average latency across readers.** On the local full baseline `numpy` was faster than `dask-native` in 64/64 I1 cases (median **4.3×**, range 2.2–10.6×). But through the viewer tile path the ordering *inverts*: orto z13 is ~3.4 s with Dask and ~56 s with numpy, because a dense array forces materialising the clipped extent. Pick per workload, and always report which reader produced a number.
 
 ---
 
@@ -308,8 +268,7 @@ and always report which reader produced a number.
 uv run geoaicubes perf compare runs/baseline-local runs/baseline-s3
 ```
 
-Rewrites `notebooks/REPORT_PERF.md` from both runs' `runs.csv`. The `floor ms` column
-populates only when `env.json` has an `rtt_ms`, i.e. for the S3 run.
+Rewrites `notebooks/REPORT_PERF.md` from both runs' `runs.csv`. The `floor ms` column populates only when `env.json` has an `rtt_ms`, i.e. for the S3 run.
 
 Check comparability before trusting a delta:
 
@@ -327,27 +286,12 @@ Mismatched manifest hashes mean the selections differ and the comparison is inva
 
 Recorded here so results are not over-read:
 
-- **I2 is degenerate.** It selects windows by `kind == "aligned" and size == 256`, and the
-  manifest holds only one such window per grid. `block` and `random` therefore iterate the
-  same single request, and the 4-worker numbers measure thread overhead, not concurrency.
-  Treat I2 as unimplemented.
-- **`dask-native` does not chunk to storage for orto.** xarray rounds `chunks={}` up to the
-  shard (4096), not the inner chunk (512), so each Dask task pulls a ~60 MB object. This is
-  a property of the reader, not a bug in the harness — but it inflates every `dask-native`
-  number on orto.
+- **I2 is degenerate.** It selects windows by `kind == "aligned" and size == 256`, and the manifest holds only one such window per grid. `block` and `random` therefore iterate the same single request, and the 4-worker numbers measure thread overhead, not concurrency. Treat I2 as unimplemented.
+- **`dask-native` does not chunk to storage for orto.** xarray rounds `chunks={}` up to the shard (4096), not the inner chunk (512), so each Dask task pulls a ~60 MB object. This is a property of the reader, not a bug in the harness — but it inflates every `dask-native` number on orto.
 - **`peak_rss_mb` is cumulative.** Use `peak_rss_delta_mb` for per-case memory.
-- **Cache state is `warm` or `cold(fadvise)`.** `drop_caches` needs root and is
-  unavailable, so cold runs evict via `POSIX_FADV_DONTNEED` on the store's files. Label it
-  as such; it is not a clean room.
-- **Cloud numbers are single-endpoint, warm.** All remote measurements are against
-  `s3.gra.perf.cloud.ovh.net`, from one client. RTT varied 27.8–28.3 ms across the
-  baseline runs; read `rtt_ms` from each `env.json`.
-- **`zarr-direct` and `dask-storage` are unmeasured remotely.** Only `numpy` and
-  `dask-native` have cloud figures.
-- **The ortho has no cloud viewer datapoint.** A z13 tile needs 1,800 round-trips there;
-  the run did not finish inside a 4-minute ceiling. Viewer cloud runs cover `cobertes`
-  and `s2` only.
-- **Viewer tiles have a per-tile timeout** (`TILE_TIMEOUT_S`). A slow tile is recorded as
-  `status=timeout` rather than hanging the run — the timeout itself is the measurement.
-- **`make check` is red** on three pre-existing `E501`s in `src/geoaicubes/config.py`
-  (lines 171, 193, 199), unrelated to this work.
+- **Cache state is `warm` or `cold(fadvise)`.** `drop_caches` needs root and is unavailable, so cold runs evict via `POSIX_FADV_DONTNEED` on the store's files. Label it as such; it is not a clean room.
+- **Cloud numbers are single-endpoint, warm.** All remote measurements are against `s3.gra.perf.cloud.ovh.net`, from one client. RTT varied 27.8–28.3 ms across the baseline runs; read `rtt_ms` from each `env.json`.
+- **`zarr-direct` and `dask-storage` are unmeasured remotely.** Only `numpy` and `dask-native` have cloud figures.
+- **The ortho has no cloud viewer datapoint.** A z13 tile needs 1,800 round-trips there; the run did not finish inside a 4-minute ceiling. Viewer cloud runs cover `cobertes` and `s2` only.
+- **Viewer tiles have a per-tile timeout** (`TILE_TIMEOUT_S`). A slow tile is recorded as `status=timeout` rather than hanging the run — the timeout itself is the measurement.
+- **`make check` is red** on three pre-existing `E501`s in `src/geoaicubes/config.py` (lines 171, 193, 199), unrelated to this work.

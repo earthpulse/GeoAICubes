@@ -1,10 +1,8 @@
 # How the optimised Zarr stores are built
 
-Physical specification of `data/optimised/` and `s3://geoaicubes/optimised`, element by
-element, with what each store already had in `data/updated/` and what was added.
+Physical specification of `data/optimised/` and `s3://geoaicubes/optimised`, element by element, with what each store already had in `data/updated/` and what was added.
 
-Companion to [`performance-optimised-report.md`](./performance-optimised-report.md), which
-measures the result. This document explains the construction.
+Companion to [`performance-optimised-report.md`](./performance-optimised-report.md), which measures the result. This document explains the construction.
 
 | | |
 |---|---|
@@ -18,12 +16,9 @@ measures the result. This document explains the construction.
 
 ## 0. The one structural decision
 
-**The base arrays were not touched.** Every store in the optimised tree is a hard-link
-replica of the delivered store, plus new sibling groups under `overviews/`. Not one array
-byte was rewritten, and no chunk, shard, codec or dtype was changed.
+**The base arrays were not touched.** Every store in the optimised tree is a hard-link replica of the delivered store, plus new sibling groups under `overviews/`. Not one array byte was rewritten, and no chunk, shard, codec or dtype was changed.
 
-That is deliberate. Chunk and shard geometry was benchmarked and every alternative was
-equal or worse (§5). The optimisation is **additive resolution levels**, not a rebuild.
+That is deliberate. Chunk and shard geometry was benchmarked and every alternative was equal or worse (§5). The optimisation is **additive resolution levels**, not a rebuild.
 
 ```
 Geodatacube_orto_2024_2025.zarr/
@@ -35,8 +30,7 @@ Geodatacube_orto_2024_2025.zarr/
 └── zarr.json             ← extended attributes (§4)
 ```
 
-A replica costs no disk because the files are hard links. `du` reports 71 GB for the tree;
-the real additional usage is 1.2 GB.
+A replica costs no disk because the files are hard links. `du` reports 71 GB for the tree; the real additional usage is 1.2 GB.
 
 ---
 
@@ -44,10 +38,7 @@ the real additional usage is 1.2 GB.
 
 Verified identical in both trees. `Zarr v3`, `sharding_indexed` codec.
 
-Note the two chunk shapes: `chunk_grid` is the **outer stored object** (the shard), and the
-sharding codec's `chunk_shape` is the **inner decode unit**. This inversion is a common
-source of confusion and is why `perf/readers.py` exposes `inner_chunk_map` and
-`outer_chunk_map` separately.
+Note the two chunk shapes: `chunk_grid` is the **outer stored object** (the shard), and the sharding codec's `chunk_shape` is the **inner decode unit**. This inversion is a common source of confusion and is why `perf/readers.py` exposes `inner_chunk_map` and `outer_chunk_map` separately.
 
 | Store | Shape | dtype | Inner chunk | Outer shard | Bytes/object (raw) |
 |---|---|---|---|---:|---:|
@@ -58,12 +49,9 @@ source of confusion and is why `perf/readers.py` exposes `inner_chunk_map` and
 
 Observations that matter for the design:
 
-- **`time` is always inner-chunk 1.** Each acquisition is independently addressable and
-  append-friendly. A new date writes new objects and never rewrites old ones.
-- **Spatial chunks are 512² or 256²**, sized so a 256 px tile window touches one object
-  where aligned.
-- **Shards are 4–16× the chunk side**, keeping object count manageable: `orto` has 1294
-  objects instead of ~50 000 unsharded chunks.
+- **`time` is always inner-chunk 1.** Each acquisition is independently addressable and append-friendly. A new date writes new objects and never rewrites old ones.
+- **Spatial chunks are 512² or 256²**, sized so a 256 px tile window touches one object where aligned.
+- **Shards are 4–16× the chunk side**, keeping object count manageable: `orto` has 1294 objects instead of ~50 000 unsharded chunks.
 
 ### Compression — unchanged
 
@@ -74,9 +62,7 @@ Observations that matter for the design:
 | `s2` | blosc/zstd | 7 | byte shuffle | 2 |
 | `nDSM` | blosc/zstd | 7 | byte shuffle | 4 |
 
-Bitshuffle is used where the dtype is one byte (high bit locality); byte shuffle where it
-is multi-byte. The earlier proposal to drop to level 3 was measured and rejected — level 7
-compresses better with no read penalty at these sizes.
+Bitshuffle is used where the dtype is one byte (high bit locality); byte shuffle where it is multi-byte. The earlier proposal to drop to level 3 was measured and rejected — level 7 compresses better with no read penalty at these sizes.
 
 **This was already correct in the delivered stores and was left alone.**
 
@@ -95,12 +81,9 @@ Two levels per store, written as sibling groups inside the existing Zarr hierarc
 
 ### 2.1 Why factors of 8 and 64, not a power-of-two ladder
 
-Only two levels are reachable by the demo zoom range. A six-level ladder (2, 4, 8, 16, 32,
-64) would cost ~33 % of base storage (~23 GB) for zooms nothing requests.
+Only two levels are reachable by the demo zoom range. A six-level ladder (2, 4, 8, 16, 32, 64) would cost ~33 % of base storage (~23 GB) for zooms nothing requests.
 
-At Montseny (41.75 °N), a z13 tile is ~19 m/px and z16 is ~2.4 m/px. For `orto` that means
-z13 wants ~16 m and z16 wants ~2 m — exactly L64 and L8. The two chosen factors cover the
-whole useful range at 1.7 % overhead.
+At Montseny (41.75 °N), a z13 tile is ~19 m/px and z16 is ~2.4 m/px. For `orto` that means z13 wants ~16 m and z16 wants ~2 m — exactly L64 and L8. The two chosen factors cover the whole useful range at 1.7 % overhead.
 
 ### 2.2 Level chunking
 
@@ -115,15 +98,10 @@ Each level is chunked to be **one to a few objects per tile**, not to match the 
 
 Two decisions there:
 
-- **Bands are split to `(1, 1, y, x)` at `orto` L8/L64.** A tile request selects three
-  bands; reading them as three objects is cheaper than decoding a 4-band object, and the
-  level is small enough that the extra objects do not matter.
-- **Small levels collapse the spatial chunk to the whole array** (`nDSM` L64, `s2` L64).
-  Splitting a 306 × 500 array into 512² chunks would create empty objects.
+- **Bands are split to `(1, 1, y, x)` at `orto` L8/L64.** A tile request selects three bands; reading them as three objects is cheaper than decoding a 4-band object, and the level is small enough that the extra objects do not matter.
+- **Small levels collapse the spatial chunk to the whole array** (`nDSM` L64, `s2` L64). Splitting a 306 × 500 array into 512² chunks would create empty objects.
 
-Levels are **not sharded beyond one chunk** where the array fits in one chunk — sharding
-adds an index fetch per read, which is only worth paying when it prevents a large object
-count.
+Levels are **not sharded beyond one chunk** where the array fits in one chunk — sharding adds an index fetch per read, which is only worth paying when it prevents a large object count.
 
 ### 2.3 Resampling — chosen by data type
 
@@ -134,13 +112,9 @@ count.
 | `s2` | `average` | Continuous reflectance |
 | `cobertes` | **`nearest`** | Categorical class codes |
 
-`cobertes` must never be averaged. Averaging class codes invents classes that were never in
-the source — a mean of codes 11 (forest) and 14 (open space) is 12.5, which is not a class.
-`infer_resampling` detects this from `geoaicubes_class_table` or `flag_values` attributes and
-refuses to average.
+`cobertes` must never be averaged. Averaging class codes invents classes that were never in the source — a mean of codes 11 (forest) and 14 (open space) is 12.5, which is not a class. `infer_resampling` detects this from `geoaicubes_class_table` or `flag_values` attributes and refuses to average.
 
-Both methods are **nodata-aware**: averaging uses `nanmean`, so a block that is entirely
-nodata produces NaN rather than 0.
+Both methods are **nodata-aware**: averaging uses `nanmean`, so a block that is entirely nodata produces NaN rather than 0.
 
 ### 2.4 Georeferencing — the failure this prevents
 
@@ -152,23 +126,15 @@ L8  GeoTransform = 427000.0  2.0   0.0  4630900.0  0.0  -2.0
 L64 GeoTransform = 427000.0  16.0  0.0  4630900.0  0.0  -16.0
 ```
 
-A level that inherits the parent's transform **writes successfully and then renders
-blank**, raising `WindowError` only at tile time. That happened twice during development.
-`optimise verify` now asserts that each level's `GeoTransform` pixel size matches its
-coordinate step, so the build fails loudly instead of shipping a dead level.
+A level that inherits the parent's transform **writes successfully and then renders blank**, raising `WindowError` only at tile time. That happened twice during development. `optimise verify` now asserts that each level's `GeoTransform` pixel size matches its coordinate step, so the build fails loudly instead of shipping a dead level.
 
-Coordinates are trimmed to whole blocks before striding. Without that, a dimension not
-divisible by the factor (`19600 % 64 ≠ 0`) yields one extra coordinate value, the attach
-fails, and the level silently loses its `y` axis.
+Coordinates are trimmed to whole blocks before striding. Without that, a dimension not divisible by the factor (`19600 % 64 ≠ 0`) yields one extra coordinate value, the attach fails, and the level silently loses its `y` axis.
 
 ### 2.5 Streaming build — memory bound
 
 Levels are built by reading the parent in **4096 px 2-D tiles**, not whole dates.
 
-`orto` is 37 GiB per date with 4 bands; two dates is 75 GiB and the process was OOM-killed
-before this was added. Row strips were worse in a different way — 128000 px wide means any
-strip spans every shard in its row, costing a full shuffle per strip (0.62 s each, ~50 min
-for the store). 2-D tiling gives 0.74 s per tile, ~8 min for `orto` L8, at ~1 GiB peak RSS.
+`orto` is 37 GiB per date with 4 bands; two dates is 75 GiB and the process was OOM-killed before this was added. Row strips were worse in a different way — 128000 px wide means any strip spans every shard in its row, costing a full shuffle per strip (0.62 s each, ~50 min for the store). 2-D tiling gives 0.74 s per tile, ~8 min for `orto` L8, at ~1 GiB peak RSS.
 
 ---
 
@@ -200,19 +166,13 @@ Both of the last two were wrong for this data:
 | `s2` B08 | (0, 65535) | **482 – 4572** | rendered near-black |
 | `orto` RED | (0, 255) | **17 – 233** | washed out |
 
-`nDSM` spans −7.1 to 22.7 m. Against a `(0, 3000)` stretch every real value sat in the
-bottom 0.8 % of the range — hence a black tile. `render.py` now prefers `geoaicubes_stats`
-over the dtype guess, and falls back to the dtype default only when a store carries none.
+`nDSM` spans −7.1 to 22.7 m. Against a `(0, 3000)` stretch every real value sat in the bottom 0.8 % of the range — hence a black tile. `render.py` now prefers `geoaicubes_stats` over the dtype guess, and falls back to the dtype default only when a store carries none.
 
-p2/p98 rather than min/max because min/max include the nodata sentinel and single-pixel
-outliers.
+p2/p98 rather than min/max because min/max include the nodata sentinel and single-pixel outliers.
 
-Computed by sampling ~2 M pixels per band on a stride grid — within ~0.1 % of the exact
-percentile at a fraction of the cost on 40 Gpix stores.
+Computed by sampling ~2 M pixels per band on a stride grid — within ~0.1 % of the exact percentile at a fraction of the cost on 40 Gpix stores.
 
-**Scope limit:** these are whole-store statistics. Accurate for the demo bbox; at planetary
-scale the distribution is dominated by the commonest land cover and per-region statistics
-would be needed.
+**Scope limit:** these are whole-store statistics. Accurate for the demo bbox; at planetary scale the distribution is dominated by the commonest land cover and per-region statistics would be needed.
 
 ---
 
@@ -238,16 +198,12 @@ Three composable, UUID-identified conventions on the root group:
 
 Two details that are easy to get wrong:
 
-- **`scale` is relative to `derived_from`**, not to the base. L64 derived from L8 is a scale
-  of 8, not 64. Absolute resolution lives in `spatial:transform`.
+- **`scale` is relative to `derived_from`**, not to the base. L64 derived from L8 is a scale of 8, not 64. Absolute resolution lives in `spatial:transform`.
 - **`spatial:transform` is the 6-element GDAL-ordered affine** `[dx, 0, x0, 0, dy, y0]`.
 
-Pinned to spec **v0.1** (classification *Pilot*). The schema URL carries the version tag, so
-a future v1 is a metadata-only re-pin. The convention is designed to be safely ignorable —
-a non-GeoZarr reader is unaffected, which is asserted by a test.
+Pinned to spec **v0.1** (classification *Pilot*). The schema URL carries the version tag, so a future v1 is a metadata-only re-pin. The convention is designed to be safely ignorable — a non-GeoZarr reader is unaffected, which is asserted by a test.
 
-The tiler prefers `multiscales.layout` when present: one metadata read gives every level's
-resolution, instead of opening each group.
+The tiler prefers `multiscales.layout` when present: one metadata read gives every level's resolution, instead of opening each group.
 
 ### 4.2 `nDSM` CRS repair — applied to both trees
 
@@ -257,8 +213,7 @@ The delivered store declared itself as:
 LOCAL_CS["ETRS89 / UTM zone 31N", UNIT["metre",1], AXIS[...]]
 ```
 
-`LocalCS` is an **engineering CRS** — no datum, no ellipsoid, no authority. The name suggests
-UTM 31N but the type says otherwise, and PROJ refuses to transform to or from it:
+`LocalCS` is an **engineering CRS** — no datum, no ellipsoid, no authority. The name suggests UTM 31N but the type says otherwise, and PROJ refuses to transform to or from it:
 
 ```
 rasterio._err.CPLE_NotSupportedError:
@@ -266,8 +221,7 @@ rasterio._err.CPLE_NotSupportedError:
   { "type": "EngineeringCRS", "datum": { "name": "Unknown engineering datum" } }
 ```
 
-Every `nDSM` tile failed. The array data was already correct ETRS89 / UTM 31N — only the
-declaration was wrong — so this is a metadata splice, not a reprojection:
+Every `nDSM` tile failed. The array data was already correct ETRS89 / UTM 31N — only the declaration was wrong — so this is a metadata splice, not a reprojection:
 
 | | Before | After |
 |---|---|---|
@@ -275,8 +229,7 @@ declaration was wrong — so this is a metadata splice, not a reprojection:
 | `epsg_code` | absent | `25831` |
 | Reprojectable | no | yes |
 
-Applied to `data/updated` **and** `data/optimised`, because both are served. Metadata only;
-zero array bytes touched.
+Applied to `data/updated` **and** `data/optimised`, because both are served. Metadata only; zero array bytes touched.
 
 > The API must be restarted after this change — the store cache holds consolidated metadata
 > for the process lifetime, and a running container keeps serving the old WKT.
@@ -297,9 +250,7 @@ Measured, not assumed. These were all in earlier proposals.
 | Six-level pyramid | ~23 GB for zooms nothing requests | Two levels only |
 | Region partitioning | No evidence; large effort | Out of scope |
 
-The pattern is consistent: **request count dominates and bytes are nearly irrelevant** on
-this endpoint (`corr(time, RT) = 0.86` vs `corr(time, MB) = 0.07`). Only changes that reduce
-round-trips can help, and only the pyramid does.
+The pattern is consistent: **request count dominates and bytes are nearly irrelevant** on this endpoint (`corr(time, RT) = 0.86` vs `corr(time, MB) = 0.07`). Only changes that reduce round-trips can help, and only the pyramid does.
 
 ---
 
@@ -322,9 +273,7 @@ round-trips can help, and only the pyramid does.
 | `nDSM` valid CRS | ❌ `LOCAL_CS` | **repaired** |
 | Streaming build | ❌ n/a | **new** (4096 px tiles, ~1 GiB peak) |
 
-**In one sentence:** the delivered stores were already well built at the chunk and codec
-level — the optimisation adds precomputed resolution levels and the metadata needed to serve
-and style them, at 1.7 % storage cost and without touching a single base-array byte.
+**In one sentence:** the delivered stores were already well built at the chunk and codec level — the optimisation adds precomputed resolution levels and the metadata needed to serve and style them, at 1.7 % storage cost and without touching a single base-array byte.
 
 ---
 
@@ -344,6 +293,4 @@ uv run geoaicubes optimise geozarr --all
 uv run geoaicubes optimise verify --levels 8,64
 ```
 
-`optimise verify` asserts, per level: coordinates exist and have ≥ 2 pixels, the coordinate
-step is positive and finite, `GeoTransform` matches it to 1e-6, and a sampled slice is not
-entirely zero. That last check is what catches a level that writes fine and renders blank.
+`optimise verify` asserts, per level: coordinates exist and have ≥ 2 pixels, the coordinate step is positive and finite, `GeoTransform` matches it to 1e-6, and a sampled slice is not entirely zero. That last check is what catches a level that writes fine and renders blank.

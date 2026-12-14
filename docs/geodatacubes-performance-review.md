@@ -130,20 +130,4 @@ Start with the ICGC notebook for the data semantics, the OGC evaluation for the 
 16. [TiTiler · stretches, rescaling and colour maps][16]
 17. [GDAL · overview resampling and nodata handling][17]
 
-[1]: https://www.icgc.cat/en/Geoinformation-and-Maps/Maps/GeoAI-Cubes-training-Artificial-Intelligence-Earth-Observation
-[2]: https://docs.ogc.org/is/21-026/21-026.html
-[3]: https://gdal.org/en/stable/drivers/raster/cog.html
-[4]: https://rasterio.readthedocs.io/en/stable/topics/windowed-rw.html
-[5]: https://zarr.readthedocs.io/en/v3.2.1/user-guide/performance/
-[6]: https://docs.ogc.org/per/21-032.html
-[7]: https://docs.xarray.dev/en/stable/generated/xarray.open_zarr.html
-[8]: https://docs.dask.org/en/stable/array-best-practices.html
-[9]: https://gdal.org/en/stable/user/virtual_file_systems.html
-[10]: https://docs.xarray.dev/en/stable/generated/xarray.Dataset.to_zarr.html
-[11]: https://zarr.readthedocs.io/en/stable/user-guide/arrays/
-[12]: https://scikit-learn.org/stable/modules/generated/sklearn.ensemble.RandomForestClassifier.html
-[13]: https://docs.pytorch.org/docs/stable/data.html
-[14]: https://docs.torchgeo.org/en/stable/api/samplers.html
-[15]: https://developmentseed.org/titiler/endpoints/cog/
-[16]: https://developmentseed.org/titiler/user_guide/rendering/
-[17]: https://gdal.org/en/stable/programs/gdaladdo.html
+[1]: https://www.icgc.cat/en/Geoinformation-and-Maps/Maps/GeoAI-Cubes-training-Artificial-Intelligence-Earth-Observation [2]: https://docs.ogc.org/is/21-026/21-026.html [3]: https://gdal.org/en/stable/drivers/raster/cog.html [4]: https://rasterio.readthedocs.io/en/stable/topics/windowed-rw.html [5]: https://zarr.readthedocs.io/en/v3.2.1/user-guide/performance/ [6]: https://docs.ogc.org/per/21-032.html [7]: https://docs.xarray.dev/en/stable/generated/xarray.open_zarr.html [8]: https://docs.dask.org/en/stable/array-best-practices.html [9]: https://gdal.org/en/stable/user/virtual_file_systems.html [10]: https://docs.xarray.dev/en/stable/generated/xarray.Dataset.to_zarr.html [11]: https://zarr.readthedocs.io/en/stable/user-guide/arrays/ [12]: https://scikit-learn.org/stable/modules/generated/sklearn.ensemble.RandomForestClassifier.html [13]: https://docs.pytorch.org/docs/stable/data.html [14]: https://docs.torchgeo.org/en/stable/api/samplers.html [15]: https://developmentseed.org/titiler/endpoints/cog/ [16]: https://developmentseed.org/titiler/user_guide/rendering/ [17]: https://gdal.org/en/stable/programs/gdaladdo.html

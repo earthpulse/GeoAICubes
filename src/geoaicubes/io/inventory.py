@@ -59,7 +59,7 @@ def list_zarr_inventory(
 ) -> ZarrInventoryList:
     """Enumerate every store, with a validated cache in front of the expensive part.
 
-    ``use_cache=False`` forces a rebuild (benchmarks, ``make inventory-export``).
+    ``use_cache=False`` forces a rebuild (benchmarks, inventory export CLI).
     See :mod:`geoaicubes.io.inventory_cache` for why the cache is validated rather
     than merely time-expired: picking up new or rebuilt stores is a requirement.
     """
