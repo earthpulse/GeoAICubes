@@ -1,4 +1,4 @@
-"""D1.3 performance measurement: readers, layouts, scenarios, reports.
+"""performance measurement: readers, layouts, scenarios, reports.
 
 Storage layout and reader configuration are independent axes. Never average
 latency across readers — the ranking inverts between window reads and the

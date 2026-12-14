@@ -1,4 +1,4 @@
-"""Performance-oriented Zarr store profile (D1.3 / notebook ``zarr_perf_inventory``)."""
+"""Performance-oriented Zarr store profile (notebook ``zarr_perf_inventory``)."""
 
 from __future__ import annotations
 

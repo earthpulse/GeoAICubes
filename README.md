@@ -2,6 +2,22 @@
 
 ICGC GeoDataCubes and related [datacloud](https://datacloud.icgc.cat/datacloud/) assets.
 
+## First run
+
+After [setup](#setup), run `uv run geoaicubes --help` and `make check`.
+For a local demo, place the optimised Zarr stores under `data/optimised/` or configure the
+[cloud stack](#cloud-stack-read-the-stores-from-a-remote-bucket).
+Start the [local stack](#local-stack) with Docker Compose using `make up-d`.
+Check the [API health](http://localhost:8000/health), open the
+[inventory](http://localhost:8000/api/v1/inventory/zarr) and select a layer
+in the [viewer](http://localhost:5173). Verify that tiles appear at different
+zoom levels. See the [viewer test](tests/e2e/scenarios/ui.md) for details.
+Stop the local stack with `make down`.
+
+Source and optimised cubes, overviews, predictions, model weights, raw benchmark
+runs and credentials are supplied separately. Keep credentials in local environment
+files. The reports in this repository describe previous runs.
+
 ## Project layout
 
 | Path | Purpose |
@@ -10,7 +26,11 @@ ICGC GeoDataCubes and related [datacloud](https://datacloud.icgc.cat/datacloud/)
 | `config/` | Env templates (`config/.env.example`, `config/.env.compose-*` for compare stacks); optional `inventory-export.json` |
 | `deploy/` | Compose (`docker-compose.yml`, `docker-compose.ports-updated.yml`), Dockerfiles |
 | `apps/viewer/` | Web viewer UI (talks to the API only) |
-| `tests/` | `pytest` (`integration/`, `unit/`) and e2e UI catalog (`e2e/`, Cursor `/test`) |
+| `tests/` | `pytest` (`integration/`, `unit/`) and e2e UI catalog (`e2e/`) |
+| `notebooks/` | Data inventory (00), updates (01), benchmarks (02), AI (03) and openEO (06) |
+| `docs/` | [Benchmark instructions](docs/performance-benchmarks.md), [baseline](docs/performance-report.md) and [optimised results](docs/performance-optimised-report.md) |
+| `scripts/` | Data preparation and deployment checks |
+| `catalog/` | STAC catalogue |
 | `data/` | Downloaded datasets (gitignored) |
 
 ## Setup
@@ -92,7 +112,7 @@ for one z13 `orto` tile:
 
 `updated` has no pyramids, so every tile reprojects full resolution over the network —
 40× slower, and the API holds a worker thread for the whole minute. Both prefixes exist
-in the bucket; `updated` is there as the D1.3 baseline, not as something to browse.
+in the bucket; `updated` is there as the baseline, not as something to browse.
 `check-cloud-env.sh` prints this warning when the prefix is `updated`.
 
 Expected timings against OVH with `optimised` (measured, one process):
@@ -232,7 +252,7 @@ The viewer now shows the failing URL and aborts after 15 s instead of hanging on
 
 ### Side-by-side compare stacks (updated vs optimised)
 
-Run **two independent Compose projects** so you can pan/zoom the same layers in two browser tabs and compare tile latency (D1.3 / optimisation work). Each stack is API + viewer + MinIO; both bind-mount host `data/` and differ only in `GEOAICUBES_COMPOSE_LOCAL__ROOT`.
+Run **two independent Compose projects** so you can pan/zoom the same layers in two browser tabs and compare tile latency (optimisation work). Each stack is API + viewer + MinIO; both bind-mount host `data/` and differ only in `GEOAICUBES_COMPOSE_LOCAL__ROOT`.
 
 | | **optimised** (default) | **updated** (secondary) |
 |---|-------------------------|-------------------------|
@@ -268,9 +288,9 @@ docker compose -f deploy/docker-compose.yml -f deploy/docker-compose.ports-updat
 
 Discovery is **filesystem** in both env files (MinIO is started but not required for local tile reads). To test S3 paths instead, switch `GEOAICUBES_DISCOVERY_MODE` and align `GEOAICUBES_S3__PREFIX` per tree (`updated` vs `optimised`) and upload with the bucket console on the matching MinIO port.
 
-See also [Optimised stores](#optimised-stores-dataoptimised) and `references/zarr-optimisation-roadmap.md`.
+See also [Optimised stores](#optimised-stores-dataoptimised).
 
-### Storage (Step 1)
+### Storage
 
 Runtime settings: `src/geoaicubes/config.py` — **no implicit Zarr paths**. Copy `config/.env.example` to `.env` (or export the same vars) before CLI, API, Compose, or `make test`. Set `GEOAICUBES_LOCAL__ROOT` and `GEOAICUBES_S3__PREFIX` at minimum. Notebooks/scripts may pass an explicit path via `get_local_data_settings(path)` or `StoreAccess.filesystem(path)` without touching env.
 

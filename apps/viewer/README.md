@@ -1,6 +1,6 @@
 # GeoAICubes viewer
 
-Step 1 discovery viewer under `apps/viewer/`. The UI talks to the API only: `GET /health`, `GET /api/v1/inventory/zarr`, and TiTiler tile URLs from inventory templates (no Zarr/Xarray in the browser).
+Discovery viewer under `apps/viewer/`. The UI talks to the API only: `GET /health`, `GET /api/v1/inventory/zarr`, and TiTiler tile URLs from inventory templates (no Zarr/Xarray in the browser).
 
 Layout: inventory-driven layers, map tiles from API `tile_url_template` only (see `src/geoaicubes/api/schemas/inventory.py`).
 
@@ -27,7 +27,7 @@ Set `VITE_API_BASE_URL` before `bun run build` when the API is not at `http://lo
 
 ## Workflow test
 
-Terminal: **`make up`** · Cursor: **`/test`** (browser on http://localhost:5173/, one screenshot).
+Terminal: **`make up`** · follow [the UI scenario](../../tests/e2e/scenarios/ui.md) (browser on http://localhost:5173/, one screenshot).
 
 Optional without Docker: `make api` + `make ui`.
 

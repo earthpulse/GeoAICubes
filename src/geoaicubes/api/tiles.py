@@ -1,4 +1,4 @@
-"""TiTiler Xarray mount for GeoAICubes (Step 1 I5, D2.1 overview serving).
+"""TiTiler Xarray mount for GeoAICubes (Step 1 I5, overview serving).
 
 Overviews in a Zarr store are inert until the tiler asks for them:
 ``rio_tiler.io.xarray.XarrayReader`` has no multiscale support and always reads the

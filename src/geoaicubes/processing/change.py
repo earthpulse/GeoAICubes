@@ -4,7 +4,7 @@ This is the one implementation of "did this pixel change". It is consumed twice:
 
 * the API serves it as an interactive 0/1 tile (``api/change_tiles.py``), so the viewer
   can diff any two layers, dates or band selections;
-* the D2.2 change-map build materialises it into a Zarr/COG, which is the artifact that
+* the change-map build materialises it into a Zarr/COG, which is the artifact that
   goes into the STAC catalog.
 
 Keeping it here - rather than inside the tile route - is what stops the two from

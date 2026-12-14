@@ -1,11 +1,11 @@
 # Workflow test catalog — UI only for now.
 #
 #   Terminal: make up
-#   Cursor:   /test
+#   Follow scenarios/ui.md
 
 categories:
   ui:
     title: Viewer
-    description: MCP browser on :5173 — run make up first.
+    description: Browser on :5173 — run make up first.
     scenarios:
       - ui

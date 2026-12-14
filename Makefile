@@ -49,7 +49,7 @@ INVENTORY_EXPORT := config/inventory-export.json
 
 help:
 	@echo "Local dev (requires: uv sync; ui also needs bun install in $(VIEWER_DIR))"
-	@echo "pytest: make test (integration + unit) · e2e: make up → Cursor /test"
+	@echo "pytest: make test (integration + unit) · e2e: make up → tests/e2e/scenarios/ui.md"
 	@echo ""
 	@echo "  make check             ruff (src, tests) + format + pytest"
 	@echo "  make check-notebooks   optional ruff on notebooks/"
@@ -212,7 +212,7 @@ compare-logs-optimised:
 inventory-export:
 	$(RUN_WITH_ENV) && uv run geoaicubes inventory-export --output $(INVENTORY_EXPORT)
 
-# Static STAC catalog (D3.1). Build after `geoaicubes optimise` so the Items reflect
+# Static STAC catalog. Build after `geoaicubes optimise` so the Items reflect
 # the served stores; `stac inspect` shows what a store yields before writing anything.
 stac-build:
 	$(RUN_WITH_ENV) && uv run geoaicubes stac build
@@ -231,7 +231,7 @@ stac-validate-api:
 		--root-url $(STAC_API_URL) --conformance core --conformance collections \
 		--collection geoaicubes-demo
 
-# D1.3 baseline (see references/geodatacubes-performance-review.md, I0-I3).
+# baseline (see docs/performance-benchmarks.md, I0-I3).
 # Runs land in runs/ (gitignored); reader axis is never averaged across.
 perf-env:
 	$(RUN_WITH_ENV) && uv run geoaicubes perf env

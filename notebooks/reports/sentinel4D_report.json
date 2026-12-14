@@ -1,5 +1,5 @@
 {
-  "store": "/home/juan/Desktop/GeoAICubes/data/GEODATACUBE_ZARR_openEO/Geodatacube_S22024_2025.zarr",
+  "store": "data/GEODATACUBE_ZARR_openEO/Geodatacube_S22024_2025.zarr",
   "label": "sentinel4D",
   "on_disk": {
     "encoded_bytes": 1280562345,

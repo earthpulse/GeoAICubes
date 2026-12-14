@@ -1,7 +1,6 @@
-# D1.3 benchmarks — commands and how to read the results
+# benchmarks — commands and how to read the results
 
-Performance measurement for the GeoAICubes demo stores. Scenario ids follow
-`references/geodatacubes-performance-review.md` (I0–I3).
+Performance measurement for the GeoAICubes demo stores. Scenario definitions live in `src/geoaicubes/perf/scenarios/`.
 
 Everything runs through `src/geoaicubes/perf/`. Runs are written to `runs/`, which is
 gitignored — copy the artefacts you want to keep.

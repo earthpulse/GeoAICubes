@@ -16,3 +16,13 @@ docs/
 # Viewer deps are installed in the image; host node_modules must not bust cache.
 apps/viewer/node_modules/
 apps/viewer/dist/
+logs/
+*.log
+.DS_Store
+.ipynb_checkpoints/
+notebooks/99_bucket.ipynb
+**/.env
+**/.env.*
+runs/
+notebooks/
+tests/

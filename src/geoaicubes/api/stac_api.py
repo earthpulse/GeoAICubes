@@ -1,4 +1,4 @@
-"""STAC API layer over the committed static catalog (D3.1 / D3.2).
+"""STAC API layer over the committed static catalog.
 
 Two things are easy to confuse, and this module is careful about the difference:
 

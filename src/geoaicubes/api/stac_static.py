@@ -1,4 +1,4 @@
-"""Serve the generated static STAC catalog over HTTP (D3.1).
+"""Serve the generated static STAC catalog over HTTP.
 
 A *static* catalog, not a STAC API: plain files at stable URLs, which is exactly what
 STAC Browser expects when no ``conformsTo`` is advertised. Every link inside the

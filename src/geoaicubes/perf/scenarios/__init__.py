@@ -1,4 +1,4 @@
-"""Scenario registry and store profiles (scenario ids follow the D1.3 review)."""
+"""Scenario registry and store profiles (scenario ids follow the review)."""
 
 from __future__ import annotations
 

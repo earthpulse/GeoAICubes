@@ -1,4 +1,4 @@
-# D1.3 performance report — baseline across four workloads
+# performance report — baseline across four workloads
 
 Measured behaviour of the unmodified demo stores in `data/updated/`, read from local
 NVMe and from the OVH object store. Same stores, same selections, same manifest hash —
@@ -17,7 +17,7 @@ making and to provide the numbers each candidate must beat.
 | Manifest | `33a7c39624b4479c` (quick) — identical across all paired runs |
 | Runs | `runs/baseline-{io,ai,viz,ndvi}-{local,cloud}` |
 
-Scenarios follow `references/geodatacubes-performance-review.md`. Commands and column
+Scenarios follow `docs/performance-benchmarks.md`. Commands and column
 definitions: `docs/performance-benchmarks.md`.
 
 > **Confidence.** 3 repeats per case. p95 over 3 samples is not a p95. Cloud figures come
@@ -149,7 +149,7 @@ Two tile sizes (256 px Leaflet default, 512 px high-DPI) and a sampled screen re
 1. **The ortho is not servable.** 1,800 round-trips for one z13 tile. No overview levels
    exist, so rio-tiler reprojects the whole extent to render one coarse tile. Locally 4.1 s;
    remotely it exceeded a 4-minute ceiling and the run was abandoned rather than reported.
-   **This is a D2.1 blocker**, and the fix is a pyramid — not chunk tuning.
+   **This is a viewer blocker**, and the fix is a pyramid — not chunk tuning.
 2. **Parallelism buys almost nothing.** cobertes cloud: 2,418 ms at 1 worker vs 1,972 ms
    at 4 — 1.2× for 4× the workers. The AI loader achieved 5.6× on the same network. The
    difference points at per-call connection state: the benchmark client sets
@@ -216,7 +216,7 @@ Across 64 I1 cases, `numpy` beat `dask-native` in **64/64**: median **4.3×**, r
    implies ~70 ms of overhead beyond the network. Before re-engineering storage, measure
    whether connection reuse removes it — that experiment could halve every number here.
 3. **Reader choice is backend-dependent.** `numpy` wins locally by 4.3× and loses in the
-   cloud for NDVI. D1.3 guidance must be qualified by backend, and the library should not
+   cloud for NDVI. guidance must be qualified by backend, and the library should not
    adopt a single global reader.
 4. **Only two structural changes are justified:**
    - **Multi-date chunking for S2** — the only change that reduces *requests* (88 → ~22).
@@ -233,7 +233,7 @@ Across 64 I1 cases, `numpy` beat `dask-native` in **64/64**: median **4.3×**, r
 | 1 | **Test connection reuse** — one `s3fs` instance across requests | If ~98 ms/request falls toward ~30 ms, every conclusion shifts | unknown; highest leverage |
 | 2 | **Batch the RF extraction path** in the library | 39× measured, no storage change | 57 s → 1.4 s for 97 rows |
 | 3 | **Build one S2 candidate with `time` chunk ≥ 4** | Only request-count win available from layout | 88 → ~22 RT; target <300 ms |
-| 4 | **Add overview levels to the ortho** | Sole blocker for D2.1 | completes; target z13 <500 ms |
+| 4 | **Add overview levels to the ortho** | Sole blocker for the viewer | completes; target z13 <500 ms |
 | 5 | **Re-run cloud baseline with 5 repeats, no I0** | Current p95 is from 3 samples; I0 adds variance without information | tighter intervals |
 | 6 | **Fix I2** before any concurrency claim | It selects one window per grid, so `block` and `random` are identical | — |
 

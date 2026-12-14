@@ -194,7 +194,7 @@ must reproject from full resolution, dragging 1800 objects across the boundary t
 request for 2.18 MB of useful data.
 
 Because cloud cost tracks round-trips (`corr(time, RT) = 0.86` vs `corr(time, MB) = 0.07`
-from the D1.3 baseline), reducing requests 150× is the metric that matters.
+from the baseline), reducing requests 150× is the metric that matters.
 
 ### Cost
 

@@ -23,7 +23,7 @@ app = typer.Typer(
 )
 
 perf_app = typer.Typer(
-    help="D1.3 performance benchmarks (I0-I3 baseline).", no_args_is_help=True
+    help="performance benchmarks (I0-I3 baseline).", no_args_is_help=True
 )
 app.add_typer(perf_app, name="perf")
 
@@ -34,7 +34,7 @@ optimise_app = typer.Typer(
 app.add_typer(optimise_app, name="optimise")
 
 stac_app = typer.Typer(
-    help="Build a static STAC 1.1 catalog from Zarr stores (D3.1).",
+    help="Build a static STAC 1.1 catalog from Zarr stores.",
     no_args_is_help=True,
 )
 app.add_typer(stac_app, name="stac")

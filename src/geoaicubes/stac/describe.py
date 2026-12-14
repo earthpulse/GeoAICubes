@@ -1,4 +1,4 @@
-"""Build a static STAC 1.1 catalog from Zarr stores (Step 7 / D3.1).
+"""Build a static STAC 1.1 catalog from Zarr stores (STAC discovery).
 
 Deliberately **not** aware of this project's four demo stores. Everything that can be
 read from a store is read from it; everything that cannot is an explicit argument. That

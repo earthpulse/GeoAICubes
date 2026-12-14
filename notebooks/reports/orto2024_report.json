@@ -1,5 +1,5 @@
 {
-  "store": "/home/juan/Desktop/GeoAICubes/data/GEODATACUBE_ZARR_openEO/Geodatacube_orto2024.zarr",
+  "store": "data/GEODATACUBE_ZARR_openEO/Geodatacube_orto2024.zarr",
   "label": "orto2024",
   "mode": "filesystem",
   "on_disk": {

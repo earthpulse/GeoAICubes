@@ -4,7 +4,7 @@
 |------|--------|---------|
 | `tests/unit/` | `pytest` | Fast unit tests (open Zarr via `geoaicubes.io.inventory.open_dataset_for_tests`) |
 | `tests/integration/` | `pytest` | API and stack integration (e.g. `TestClient`) |
-| `tests/e2e/` | Cursor `/test` | AI-driven user workflow (catalog, scenarios, browser) |
+| `tests/e2e/` | Manual browser check | User workflow (catalog, scenarios, browser) |
 
 ## pytest (CI and local)
 
@@ -19,7 +19,7 @@ make check    # ruff + format check + make test
 
 ```text
 Terminal:  make up    # keep running
-Cursor:    /test      # one UI check + one screenshot
+Browser:   follow e2e/scenarios/ui.md
 ```
 
-Details: [`tests/e2e/README.md`](e2e/README.md) · skill [`.cursor/skills/user-testing/SKILL.md`](../.cursor/skills/user-testing/SKILL.md)
+Details: [`tests/e2e/README.md`](e2e/README.md)

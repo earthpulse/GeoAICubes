@@ -1,4 +1,4 @@
-"""Offline AI, classification, and change-map processing (D2.2+).
+"""Offline AI, classification, and change-map processing.
 
 Core helpers are storage-agnostic: pass block readers backed by Zarr, COG, or RAM.
 

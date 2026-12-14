@@ -2,7 +2,7 @@
 
 How the GeoAICubes API serves XYZ map tiles through [TiTiler](https://developmentseed.org/titiler/) on top of Xarray/Zarr, and what was added on top of stock `titiler.xarray` to make the discovery viewer usable on local disks and over cloud S3.
 
-Deliverable context: **D2.1** (viewer + tile serving). The viewer talks only to this API; it does not open Zarr in the browser. All geospatial logic lives in `src/geoaicubes/`.
+Scope: **Viewer** (viewer + tile serving). The viewer talks only to this API; it does not open Zarr in the browser. All geospatial logic lives in `src/geoaicubes/`.
 
 | Layer | Module(s) | Problem solved |
 |---|---|---|

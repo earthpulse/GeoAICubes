@@ -1,5 +1,5 @@
 {
-  "store": "/home/juan/Desktop/GeoAICubes/data/GEODATACUBE_ZARR_openEO/cobertes-sol-v1r0-2024_openEO.zarr",
+  "store": "data/GEODATACUBE_ZARR_openEO/cobertes-sol-v1r0-2024_openEO.zarr",
   "label": "label",
   "on_disk": {
     "encoded_bytes": 19416259,

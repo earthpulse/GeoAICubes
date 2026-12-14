@@ -1,6 +1,6 @@
 # Derived GeoDataCube Zarr inventory — main findings
 
-**Deliverable context:** D1.2 library / D1.3 access and performance · demo-ready layers under `data/updated/` for API, viewer, and STAC.
+**Scope:** Library and access and performance · demo-ready layers under `data/updated/` for API, viewer, and STAC.
 
 **Sources:** `zarr_perf_inventory()` ([utils.py](utils.py), schema in [zarr_perf_inventory_report.md](zarr_perf_inventory_report.md)) on stores built by [`scripts/build_data_updates.py`](../scripts/build_data_updates.py) from `data/GEODATACUBE_ZARR_openEO/`. Machine-readable outputs: [reports_updated/*.json](reports_updated/). Regenerate via [`01_data_updates.ipynb`](01_data_updates.ipynb).
 
@@ -12,7 +12,7 @@
 
 | Finding | Implication |
 |--------|-------------|
-| **Four derived stores** replace six source-year products (orto and nDSM merged on `time`; cobertes and Sentinel rewritten in place under `data/updated/`) | Demo config and `GEOAICUBES_STORAGE__*` should point at `data/updated/` when exercising band names, legends, and multi-year stacks. |
+| **Four derived stores** replace six source-year products (orto and nDSM merged on `time`; cobertes and Sentinel rewritten in place under `data/updated/`) | Demo config and `GEOAICUBES_LOCAL__ROOT` should point at `data/updated/` when exercising band names, legends, and multi-year stacks. |
 | **Band semantics fixed:** ortho `bands` → `RED,GRN,BLU,NIR`; Sentinel `band` → **`bands`** with **`B02`…`B12`** string coordinate | Viewer/API can use stable band keys for RGB and NDVI; aligns with `src/geoaicubes/demo/icgc_derived.py`. |
 | **Cobertes** carries **`geoaicubes_colormap`**, **`geoaicubes_legend`**, **`geoaicubes_class_table`**, and CF **`flag_*`** attrs | TiTiler-style rendering and training chip legends without hard-coded class tables in the frontend. |
 | **nDSM** is a **2-step** temporal stack (**2024-01-01**, **2025-01-01**); encoded size ≈ sum of source years (~**2 978 MiB**) | Change detection and height deltas can use one store; `time` chunk size **1** suits year toggling. |
@@ -139,8 +139,8 @@ Relative to source-year probes in [REPORT.md](REPORT.md), cobertes/nDSM/Sentinel
 ## Recommended next steps
 
 1. **Orto:** document damaged 2025 tile when AOI is frozen (G1); re-run `01_data_updates` inventory JSON if timings changed.
-2. **D1.2:** wire `UPDATED_STORES` paths and band/legend attrs into `src/geoaicubes/io/inventory.py` and demo Compose env (`data/updated/`).
-3. **D1.3 I1/I3:** run NDVI and chip reads on `sentinel_updated` and `cobertes_updated` using named bands and legend attrs.
+2. **Library:** wire `UPDATED_STORES` paths and band/legend attrs into `src/geoaicubes/io/inventory.py` and demo Compose env (`data/updated/`).
+3. **I1/I3:** run NDVI and chip reads on `sentinel_updated` and `cobertes_updated` using named bands and legend attrs.
 4. **Publication:** after orto fix, benchmark MinIO/EOTDL reads for merged orto (largest object count) and merged nDSM (2-step time).
 
 ---

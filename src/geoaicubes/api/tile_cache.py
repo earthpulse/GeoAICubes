@@ -1,4 +1,4 @@
-"""Serve a repeated tile from memory instead of re-rendering it (D2.1 latency).
+"""Serve a repeated tile from memory instead of re-rendering it (latency).
 
 Measured on the optimised ``orto`` store through the real ``LevelAwareReader`` path,
 one warm 512 px tile:

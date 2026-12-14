@@ -1,5 +1,5 @@
 {
-  "store": "/home/juan/Desktop/GeoAICubes/data/updated/Geodatacube_orto_2024_2025.zarr",
+  "store": "data/updated/Geodatacube_orto_2024_2025.zarr",
   "label": "orto_merged",
   "on_disk": {
     "encoded_bytes": 70626764595,

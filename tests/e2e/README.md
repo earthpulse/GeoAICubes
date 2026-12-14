@@ -1,6 +1,6 @@
-# E2E — user workflow (`/test`)
+# E2E — user workflow
 
-Cursor agent checks with browser MCP (not collected by pytest).
+Manual browser checks (not collected by pytest).
 
 ## Layout
 
@@ -22,10 +22,9 @@ make check    # lint, format, make test
 
 ```text
 Terminal:  make up    # keep running
-Cursor:    /test      # one UI check + one screenshot
 ```
 
-The agent uses `curl` and the **Cursor browser MCP** (no Playwright).
+Follow the scenario below using a browser and `curl`.
 
 - Scenario: [`scenarios/ui.md`](scenarios/ui.md)
 - Catalog: [`catalog.yaml`](catalog.yaml)

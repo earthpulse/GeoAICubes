@@ -1,5 +1,5 @@
 {
-  "store": "/home/juan/Desktop/GeoAICubes/data/GEODATACUBE_ZARR_openEO/Geodatacube_nDSM2024.zarr",
+  "store": "data/GEODATACUBE_ZARR_openEO/Geodatacube_nDSM2024.zarr",
   "label": "ndsm2024",
   "on_disk": {
     "encoded_bytes": 1621237817,

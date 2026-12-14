@@ -1,6 +1,6 @@
 # UI
 
-**Before `/test`:** run **`make up`**.
+**Before testing:** run **`make up`**.
 
 | ID | Persona | I want to… | Acceptance | Scenario |
 |----|---------|------------|------------|----------|

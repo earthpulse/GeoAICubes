@@ -16,7 +16,7 @@ What it reuses, and why
   apart, which reads as "changed" along every edge in the AOI. See
   :func:`shared_change_groups`.
 * :func:`~geoaicubes.processing.change.change_mask` - the diff itself, shared with the
-  materialised D2.2 change map so the two cannot disagree.
+  materialised change map so the two cannot disagree.
 
 Contract
 --------

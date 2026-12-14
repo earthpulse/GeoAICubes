@@ -1,5 +1,5 @@
 {
-  "store": "/home/juan/Desktop/GeoAICubes/data/GEODATACUBE_ZARR_openEO/Geodatacube_nDSM2025.zarr",
+  "store": "data/GEODATACUBE_ZARR_openEO/Geodatacube_nDSM2025.zarr",
   "label": "ndsm2025",
   "on_disk": {
     "encoded_bytes": 1501278013,

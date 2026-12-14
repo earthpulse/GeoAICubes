@@ -1,6 +1,6 @@
 # Zarr performance inventory report
 
-This document explains the dictionary returned by `zarr_perf_inventory()` in `utils.py`. Use it when exploring ICGC GeoDataCube stores in `00_icgc_data.ipynb` and when freezing metadata for [D1.3 performance work](../references/geodatacubes-performance-review.md).
+This document explains the dictionary returned by `zarr_perf_inventory()` in `utils.py`. Use it when exploring ICGC GeoDataCube stores in `00_icgc_data.ipynb` and when freezing metadata for [performance work](../docs/performance-benchmarks.md).
 
 ## How you get a report
 
@@ -122,7 +122,7 @@ What the dataset **means** for analysis and serving, from xarray after open.
 | `dataset_attrs` | Copy of common global attrs: `bounds`, `transform`, `width`, `height`, `count`, `dtype`. |
 | `primary_variable` | Largest data variable by element count (usually `data`). |
 | `time` | See below; `null` for static layers (orto). |
-| `perf_windows` | Derived helpers for D1.3 window sizes (see below). |
+| `perf_windows` | Derived helpers for window sizes (see below). |
 
 ### `logical.time`
 
@@ -135,7 +135,7 @@ What the dataset **means** for analysis and serving, from xarray after open.
 
 ### `logical.perf_windows`
 
-Ties pixel size to the fixed windows in `geodatacubes-performance-review.md`:
+Ties pixel size to the fixed windows in `performance-benchmarks.md`:
 
 | Field | Meaning |
 |-------|---------|
@@ -177,7 +177,7 @@ These are **single-run hints** on your machine (OS cache, SSD). Not a substitute
 | → `logical_bytes` | Uncompressed size of the requested slice (not wire bytes). |
 | → `ms` | Time to `.compute()` that slice. |
 
-For fair D1.3 numbers, follow the review: cold/warm cache, repeats, remote endpoint, and wire-byte logging.
+For fair numbers, follow the review: cold/warm cache, repeats, remote endpoint, and wire-byte logging.
 
 ---
 
@@ -245,4 +245,4 @@ When the library inventory is extended for production, this JSON schema is a use
 |------|------|
 | `notebooks/utils.py` | `zarr_perf_inventory`, `flatten_zarr_dict` |
 | `notebooks/00_icgc_data.ipynb` | Runs inventory on all demo stores |
-| `references/geodatacubes-performance-review.md` | I0–I5, A1–A3, V1–V5 test definitions |
+| `docs/performance-benchmarks.md` | I0–I5, A1–A3, V1–V5 test definitions |

@@ -326,7 +326,7 @@ def stac_root_from_env() -> Path:
     """Where the generated static STAC catalog lives.
 
     ``GEOAICUBES_STAC__ROOT`` overrides; the default is ``catalog/`` at the repo root.
-    Committed on purpose: the catalog is a D3.1 deliverable, not a build artefact.
+    Committed on purpose: the catalog is a versioned resource, not a build artefact.
     """
     raw = lookup_env("GEOAICUBES_STAC__ROOT") or DEFAULT_STAC_SUBDIR
     return _resolve_under_project(_coerce_path(raw))

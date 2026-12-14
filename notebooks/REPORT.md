@@ -1,6 +1,6 @@
 # ICGC GeoDataCube Zarr inventory — main findings
 
-**Deliverable context:** D1.3 access and performance · frozen metadata for [geodatacubes-performance-review.md](../references/geodatacubes-performance-review.md).
+**Scope:** access and performance · frozen metadata for [performance-benchmarks.md](../docs/performance-benchmarks.md).
 
 **Sources:** `zarr_perf_inventory()` ([utils.py](utils.py), schema in [zarr_perf_inventory_report.md](zarr_perf_inventory_report.md)) run on the local ICGC delivery under `data/GEODATACUBE_ZARR_openEO/`. Machine-readable outputs: [reports/*.json](reports/).
 
@@ -107,9 +107,9 @@ Opens are **11–21 ms** locally with consolidated metadata — useful for I0 
 
 ---
 
-## Recommended next steps (D1.3)
+## Recommended next steps
 
-Aligned with [geodatacubes-performance-review.md](../references/geodatacubes-performance-review.md):
+Aligned with [performance-benchmarks.md](../docs/performance-benchmarks.md):
 
 1. **I0 / I1** on orto2024 and sentinel4D: 256² and 1024² windows, single band vs RGB, interior vs chunk-boundary windows; log chunks touched and bytes on wire (MinIO then EOTDL).
 2. **I3** NDVI field series on sentinel4D with explicit nodata/mask rules once confirmed; held-out field geometry from ICGC notebook.
@@ -126,4 +126,4 @@ Aligned with [geodatacubes-performance-review.md](../references/geodatacubes-per
 | [zarr_perf_inventory_report.md](zarr_perf_inventory_report.md) | Field dictionary for each JSON key |
 | [reports/](reports/) | Per-store `*_report.json` |
 | [00_icgc_data.ipynb](00_icgc_data.ipynb) | Notebook that generated the reports |
-| [references/geodatacubes-performance-review.md](../references/geodatacubes-performance-review.md) | I0–I5, A1–A3, V1–V5 test definitions |
+| [docs/performance-benchmarks.md](../docs/performance-benchmarks.md) | I0–I5, A1–A3, V1–V5 test definitions |

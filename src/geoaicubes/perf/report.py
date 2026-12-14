@@ -88,11 +88,11 @@ def build_document(
     env_records: dict[str, Any] | None = None,
 ) -> str:
     parts = [
-        "# D1.3 baseline — measured read/process behaviour",
+        "# baseline — measured read/process behaviour",
         "",
         "Reference numbers for the **unmodified** demo stores in `data/updated/`.",
         "Every layout candidate is compared against these. Scenario ids follow",
-        "`references/geodatacubes-performance-review.md`.",
+        "`docs/performance-benchmarks.md`.",
         "",
         "## Reader axis is not optional",
         "",

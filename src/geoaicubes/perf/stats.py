@@ -1,4 +1,4 @@
-"""Aggregation and the formulas that carry the D1.3 argument."""
+"""Aggregation and the formulas that carry the argument."""
 
 from __future__ import annotations
 
