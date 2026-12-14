@@ -1,6 +1,6 @@
 # Zarr performance inventory report
 
-This document explains the dictionary returned by `zarr_perf_inventory()` in `utils.py`. Use it when exploring ICGC GeoDataCube stores in `00_icgc_data.ipynb` and when freezing metadata for [performance work](../docs/performance-benchmarks.md).
+This document explains the dictionary returned by `zarr_perf_inventory()` in `utils.py`. Use it when exploring ICGC GeoDataCube stores in `00_data_inventory.ipynb` and when freezing metadata for [performance work](../docs/performance-benchmarks.md).
 
 ## How you get a report
 
@@ -244,5 +244,5 @@ When the library inventory is extended for production, this JSON schema is a use
 | File | Role |
 |------|------|
 | `notebooks/utils.py` | `zarr_perf_inventory`, `flatten_zarr_dict` |
-| `notebooks/00_icgc_data.ipynb` | Runs inventory on all demo stores |
+| `notebooks/00_data_inventory.ipynb` | Runs inventory on all demo stores |
 | `docs/performance-benchmarks.md` | I0–I5, A1–A3, V1–V5 test definitions |

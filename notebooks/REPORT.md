@@ -12,7 +12,7 @@
 
 | Finding | Implication |
 |--------|-------------|
-| All six demo stores are **Zarr v3** with **inline consolidated** `zarr.json` | Good for few round trips once on object storage; promote consolidation in production inventory (D1.2/API). |
+| All six demo stores are **Zarr v3** with **inline consolidated** `zarr.json` | Good for few round trips once on object storage; promote consolidation in production inventory. |
 | **Sharding** is universal on `data`: outer chunks + **512×512 inner** tiles (ortho also bundles **4 bands** per inner tile) | Small map windows still touch multiband chunks on ortho (**read amplification**). Benchmarks must log **wire bytes**, not only logical window size. |
 | **Orthophotos** dominate footprint (~**33.8 GiB**, **653** files each) with modest compression (~12% vs uncompressed) | Remote latency and listing cost matter; orto drives storage and I2 scan tests. |
 | **Sentinel-2 4D** cube is **~1.2 GiB** on disk vs **~28 GiB** logical (**~23×** compression) | Excellent storage efficiency; time dimension chunked as **one step per outer chunk** (240 steps) suits date scrubbing (I3). |
@@ -125,5 +125,5 @@ Aligned with [performance-benchmarks.md](../docs/performance-benchmarks.md):
 |------|------|
 | [zarr_perf_inventory_report.md](zarr_perf_inventory_report.md) | Field dictionary for each JSON key |
 | [reports/](reports/) | Per-store `*_report.json` |
-| [00_icgc_data.ipynb](00_icgc_data.ipynb) | Notebook that generated the reports |
+| [00_data_inventory.ipynb](00_data_inventory.ipynb) | Notebook that generated the reports |
 | [docs/performance-benchmarks.md](../docs/performance-benchmarks.md) | I0–I5, A1–A3, V1–V5 test definitions |

@@ -2,7 +2,7 @@
 
 **Scope:** Library and access and performance · demo-ready layers under `data/updated/` for API, viewer, and STAC.
 
-**Sources:** `zarr_perf_inventory()` ([utils.py](utils.py), schema in [zarr_perf_inventory_report.md](zarr_perf_inventory_report.md)) on stores built by [`scripts/build_data_updates.py`](../scripts/build_data_updates.py) from `data/GEODATACUBE_ZARR_openEO/`. Machine-readable outputs: [reports_updated/*.json](reports_updated/). Regenerate via [`01_data_updates.ipynb`](01_data_updates.ipynb).
+**Sources:** `zarr_perf_inventory()` ([utils.py](utils.py), schema in [zarr_perf_inventory_report.md](zarr_perf_inventory_report.md)) on stores built by [`scripts/build_data_updates.py`](../scripts/build_data_updates.py) from `data/GEODATACUBE_ZARR_openEO/`. Machine-readable outputs: [reports_updated/*.json](reports_updated/). Regenerate via [`01_data_preparation.ipynb`](01_data_preparation.ipynb).
 
 **Caveat:** Open and read timings in each JSON file are **single local SSD probes** (warm OS cache likely). They support sanity checks only, not I0/I1 acceptance numbers. The orto merged store open time (~136 ms) is an outlier versus source-year stores (~20 ms) in [REPORT.md](REPORT.md)—repeat on cold/warm cache and after consolidation checks.
 
@@ -138,7 +138,7 @@ Relative to source-year probes in [REPORT.md](REPORT.md), cobertes/nDSM/Sentinel
 
 ## Recommended next steps
 
-1. **Orto:** document damaged 2025 tile when AOI is frozen (G1); re-run `01_data_updates` inventory JSON if timings changed.
+1. **Orto:** document damaged 2025 tile when AOI is frozen (G1); re-run `01_data_preparation` inventory JSON if timings changed.
 2. **Library:** wire `UPDATED_STORES` paths and band/legend attrs into `src/geoaicubes/io/inventory.py` and demo Compose env (`data/updated/`).
 3. **I1/I3:** run NDVI and chip reads on `sentinel_updated` and `cobertes_updated` using named bands and legend attrs.
 4. **Publication:** after orto fix, benchmark MinIO/EOTDL reads for merged orto (largest object count) and merged nDSM (2-step time).
@@ -151,7 +151,7 @@ Relative to source-year probes in [REPORT.md](REPORT.md), cobertes/nDSM/Sentinel
 |------|------|
 | [zarr_perf_inventory_report.md](zarr_perf_inventory_report.md) | Field dictionary for each JSON key |
 | [reports_updated/](reports_updated/) | Per-store `*_report.json` |
-| [01_data_updates.ipynb](01_data_updates.ipynb) | Build verification, previews, report regeneration |
+| [01_data_preparation.ipynb](01_data_preparation.ipynb) | Build verification, previews, report regeneration |
 | [REPORT.md](REPORT.md) | Source delivery inventory (`data/GEODATACUBE_ZARR_openEO/`) |
 | [../scripts/build_data_updates.py](../scripts/build_data_updates.py) | CLI builder for `data/updated/` |
 | [../src/geoaicubes/demo/icgc_derived.py](../src/geoaicubes/demo/icgc_derived.py) | Derivation definitions and demo band/class tables |

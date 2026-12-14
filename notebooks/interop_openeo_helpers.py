@@ -1,4 +1,4 @@
-"""Notebook-only helpers for 06_interoperability (plots + thin demo aliases)."""
+"""Notebook-only helpers for 05_interoperability (plots + thin demo aliases)."""
 
 from __future__ import annotations
 
