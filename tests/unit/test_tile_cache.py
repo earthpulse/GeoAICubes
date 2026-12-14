@@ -1,4 +1,4 @@
-"""Tile response caching (D2.1 latency).
+"""Tile response caching.
 
 The cache exists because a repeated tile was re-rendered from scratch every time:
 139 ms measured end-to-end on the optimised ``orto`` store, against 0.0001 ms for a

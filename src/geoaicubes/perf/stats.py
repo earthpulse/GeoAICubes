@@ -1,4 +1,4 @@
-"""Aggregation and the formulas that carry the argument."""
+"""Aggregate latency, throughput and read amplification across repeated measurements."""
 
 from __future__ import annotations
 

@@ -1,7 +1,7 @@
 ---
 id: ui
 category: ui
-title: Step 1 discovery viewer (Compose)
+title: Discovery viewer (Compose)
 persona: Demo operator with make up running
 stories:
   - UI-1
@@ -16,7 +16,7 @@ ui_url: http://localhost:5173/
 
 ## Goal
 
-With **`make up`** running, exercise the **Step 1** discovery viewer: **layer list** from inventory, **Leaflet map tiles** from API TiTiler templates, and **validation errors** surfaced inline (per-store `status: "error"`). Capture **one screenshot** after map preview is enabled.
+With **`make up`** running, exercise the discovery viewer: **layer list** from inventory, **Leaflet map tiles** from API TiTiler templates, and **validation errors** surfaced inline (per-store `status: "error"`). Capture **one screenshot** after map preview is enabled.
 
 Contract: API inventory shapes (`src/geoaicubes/api/schemas/inventory.py`) and viewer `apps/viewer/README.md`.
 
@@ -41,7 +41,7 @@ Contract: API inventory shapes (`src/geoaicubes/api/schemas/inventory.py`) and v
 
 - **Action:** `curl -sf -o /dev/null -w "%{http_code}\n" http://localhost:5173/`; `curl -sf http://localhost:8000/health`; `curl -sf http://localhost:8000/api/v1/inventory/zarr | jq -e '.stores | length >= 1'`
 - **Expect:** UI **200**; health JSON with `status: ok`; inventory **200** with non-empty `stores` array.
-- **Notes:** Blocker if down — run `make up`. If inventory is empty, stop and fix data plane (Step 1 R4) before browser steps.
+- **Notes:** Blocker if down — run `make up`. If inventory is empty, stop and fix data plane before browser steps.
 
 ### S2 — Shell and inventory load `[browser]`
 

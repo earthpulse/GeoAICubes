@@ -1,4 +1,4 @@
-"""Discover and introspect GeoDataCube Zarr stores (Step 1 I2)."""
+"""Discover and introspect GeoDataCube Zarr stores."""
 
 from __future__ import annotations
 

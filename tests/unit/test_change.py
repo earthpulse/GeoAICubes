@@ -1,4 +1,4 @@
-"""Change detection: the pure diff and the shared-level chooser (D2.2 / D2.1)."""
+"""Change detection: the pure diff and the shared-level chooser."""
 
 from __future__ import annotations
 

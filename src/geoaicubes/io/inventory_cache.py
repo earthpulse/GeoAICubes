@@ -92,7 +92,7 @@ def _store_key(access: Any) -> str:
 def _disk_path() -> Path | None:
     """Where the shared snapshot lives, or ``None`` when persistence is off.
 
-    Deliberately outside the repo data/ trees: this is derived state, not a deliverable.
+    Keep the transient inventory snapshot outside the data directories.
     ``GEOAICUBES_INVENTORY_CACHE__DIR`` overrides, which Compose points at a tmpfs so a
     container restart does not resurrect a snapshot.
     """

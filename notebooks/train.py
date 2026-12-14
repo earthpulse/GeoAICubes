@@ -1,3 +1,9 @@
+"""Train the orthophoto U-Net from the notebooks working directory.
+
+Run as a script on a GPU host. Training starts at module level and writes
+the best validation checkpoint and CSV logs relative to the working directory.
+"""
+
 from lightning import Trainer
 from src.dm import GeoAICubesDataModule
 from src.module import SegmentationModule

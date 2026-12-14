@@ -1,4 +1,4 @@
-"""Inventory routes and TiTiler mount smoke tests (Step 1 I4/I5, R1)."""
+"""Inventory routes and TiTiler mount smoke tests."""
 
 from __future__ import annotations
 

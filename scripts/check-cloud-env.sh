@@ -84,7 +84,7 @@ network even at low zoom. Measured on s3.gra.perf.cloud.ovh.net, one z13 orto ti
     optimised  ~1 400 ms    (level: overviews/L64)
 
 For a browsable viewer point the prefix at the optimised tree instead. `updated` is
-the D1.3 baseline, not a browsing target. Continuing anyway.
+the baseline, not a browsing target. Continuing anyway.
 EOF
 fi
 

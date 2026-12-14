@@ -1,4 +1,4 @@
-"""Zarr inventory HTTP routes (Step 1 I4)."""
+"""Zarr inventory HTTP routes."""
 
 from __future__ import annotations
 

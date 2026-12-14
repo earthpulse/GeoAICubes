@@ -235,7 +235,12 @@ def run_baseline(
     root: Path | None = None,
     thread_budget: int = 1,
 ) -> dict[str, Any]:
-    """Run the frozen scenarios; write runs.csv, summary.md and env.json."""
+    """Run the selected scenarios and persist the rows, manifest and environment.
+
+    Backend settings select the actual stores. The hypothesis labels a run.
+    An explicit manifest overrides selection generation. Use a fresh out_dir
+    for each run because existing files with the same names are replaced.
+    """
     started = time.perf_counter()
     run_id = config.resolved_run_id()
     stores = _resolve_stores(config.stores, backend)

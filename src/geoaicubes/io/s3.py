@@ -1,4 +1,4 @@
-"""S3 / MinIO client wiring (Step 1 I3)."""
+"""S3 / MinIO client wiring."""
 
 from __future__ import annotations
 

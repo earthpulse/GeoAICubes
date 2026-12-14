@@ -1,4 +1,4 @@
-"""performance measurement: readers, layouts, scenarios, reports.
+"""Performance measurement: readers, layouts, scenarios, reports.
 
 Storage layout and reader configuration are independent axes. Never average
 latency across readers — the ranking inverts between window reads and the

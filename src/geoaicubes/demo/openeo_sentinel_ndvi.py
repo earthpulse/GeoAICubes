@@ -79,6 +79,11 @@ def raster_slice_stats(values: np.ndarray) -> dict[str, float | int]:
 
 
 def comparison_metrics(a: np.ndarray, b: np.ndarray) -> dict[str, float | int]:
+    """Compare equally shaped, already aligned grids on jointly finite pixels.
+
+    Bias is the mean of b minus a. Both error metrics are NaN when the
+    valid count is zero. Different shapes raise ValueError.
+    """
     a_arr = np.asarray(a, dtype=np.float64)
     b_arr = np.asarray(b, dtype=np.float64)
     if a_arr.shape != b_arr.shape:

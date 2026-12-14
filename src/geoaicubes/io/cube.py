@@ -37,7 +37,12 @@ def cube_target(
     access: StoreAccess | None = None,
     mode: DiscoveryMode | None = None,
 ) -> str | Path:
-    """Path or ``s3://`` URI for *store_id* under the configured root."""
+    """Resolve a store name without opening its metadata or checking existence.
+
+    An explicit access object takes precedence over mode. Pass the same
+    object to list_cubes and load_cube when working across two layouts.
+    Returns a local Path or an S3 URI without embedded credentials.
+    """
     cfg = access or get_store_access_from_env(mode)
     return cfg.store_open_target(store_id)
 
@@ -63,7 +68,20 @@ def load_cube(
     consolidated
         Passed to ``xr.open_zarr``.
     chunks
-        Passed to ``xr.open_zarr`` (``None`` keeps on-disk chunking).
+        Use None for backend indexing without Dask or {} for Dask arrays
+        with storage-preferred chunks.
+
+    Returns
+    -------
+    xr.Dataset
+        A dataset backed by the selected store. Use a context manager and
+        load bounded selections before leaving it.
+
+    Raises
+    ------
+    StorageConfigError
+        If required storage settings are unavailable. Backend and metadata
+        errors propagate from Xarray and the selected filesystem.
     """
     cfg = access or get_store_access_from_env(mode)
     target = cfg.store_open_target(store_id)

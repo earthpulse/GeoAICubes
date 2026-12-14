@@ -1,4 +1,4 @@
-"""Change tile route against the real demo stores (D2.1 on-the-fly change map)."""
+"""Change tile route against the real demo stores."""
 
 from __future__ import annotations
 

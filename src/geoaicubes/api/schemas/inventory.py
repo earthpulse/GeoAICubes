@@ -1,4 +1,4 @@
-"""Zarr inventory API models (Step 1 D2). Wired to routes in I4."""
+"""Zarr inventory API models."""
 
 from __future__ import annotations
 

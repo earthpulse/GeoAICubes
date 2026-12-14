@@ -1,4 +1,4 @@
-"""Formulas that carry the D1.3 argument."""
+"""Formulas that carry the argument."""
 
 from __future__ import annotations
 

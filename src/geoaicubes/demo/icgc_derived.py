@@ -70,6 +70,11 @@ def build_orto_merged(
     out_name: str = "Geodatacube_orto_2024_2025.zarr",
     allow_damaged_chunks: bool = False,
 ) -> Path:
+    """Stack the annual orthophotos on (time, bands, y, x).
+
+    The source order is preserved and the band labels are corrected.
+    Only enable allow_damaged_chunks for an explicit repair. Consult the
+    damaged-shard metadata before using filled pixels as training inputs."""
     return zd.merge_zarr_on_time(
         [source_root / year_a, source_root / year_b],
         ["2024-01-01", "2025-01-01"],
@@ -93,6 +98,9 @@ def build_ndsm_merged(
     year_b: str = "Geodatacube_nDSM2025.zarr",
     out_name: str = "Geodatacube_nDSM_2024_2025.zarr",
 ) -> Path:
+    """Write the 2024 and 2025 height grids as (time, y, x).
+
+    Inputs must share a spatial grid. Return the destination store path."""
     return zd.merge_zarr_on_time(
         [source_root / year_a, source_root / year_b],
         ["2024-01-01", "2025-01-01"],
@@ -122,6 +130,10 @@ def build_sentinel_renamed(
     src_name: str = "Geodatacube_S22024_2025.zarr",
     out_name: str = "Geodatacube_S22024_2025.zarr",
 ) -> Path:
+    """Write the Sentinel-2 cube with a named bands coordinate.
+
+    Use a separate output directory because both stores share a basename.
+    An available orthophoto provides the encoding template for band names."""
     src = source_root / src_name
     merge_encoding: dict[str, dict] = {}
     orto_ref = source_root / "Geodatacube_orto2024.zarr"

@@ -1,4 +1,4 @@
-"""Storage and demo path settings (Step 1 I1)."""
+"""Storage and demo path settings."""
 
 from __future__ import annotations
 

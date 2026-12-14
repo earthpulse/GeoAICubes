@@ -1,4 +1,4 @@
-"""Change-tile level pairing and background detection (D2.1 / D2.2)."""
+"""Change-tile level pairing and background detection."""
 
 from __future__ import annotations
 
