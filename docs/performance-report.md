@@ -1,5 +1,7 @@
 # performance report — baseline across four workloads
 
+> Historical baseline. For matched comparisons use the [paired measurements](performance-optimised-report.md).
+
 Measured behaviour of the unmodified demo stores in `data/updated/`, read from local
 NVMe and from the OVH object store. Same stores, same selections, same manifest hash —
 only the storage backend differs.

@@ -1,5 +1,7 @@
 # Derived GeoDataCube Zarr inventory — main findings
 
+> Historical profile. The archived land-cover JSON predates the two-date merge. For current input names and expected axes see the [data guide](../docs/data.md).
+
 **Scope:** Library and access and performance · demo-ready layers under `data/updated/` for API, viewer, and STAC.
 
 **Sources:** `zarr_perf_inventory()` ([utils.py](utils.py), schema in [zarr_perf_inventory_report.md](zarr_perf_inventory_report.md)) on stores built by [`scripts/build_data_updates.py`](../scripts/build_data_updates.py) from `data/GEODATACUBE_ZARR_openEO/`. Machine-readable outputs: [reports_updated/*.json](reports_updated/). Regenerate via [`01_data_preparation.ipynb`](01_data_preparation.ipynb).
@@ -61,7 +63,7 @@
 
 | Layer | Source (2 stores where applicable) | Updated | Notes |
 |-------|--------------------------------------|---------|--------|
-| Orto | ~67.4 GiB total (2× ~33.8 GiB) | 67 355 MiB, 1294 files | ~same bytes as two sources; logical shape still one year |
+| Orto | ~67.4 GiB total (2× ~33.8 GiB) | 67 355 MiB, 1294 files | ~same bytes as two sources; check both annual slices after consolidation |
 | nDSM | ~2 978 MiB | 2 978 MiB | Sum preserved |
 | Sentinel | ~1 221 MiB | 1 106 MiB | ~9% smaller after rewrite |
 | Cobertes | ~18.5 MiB | 18.5 MiB | Grid unchanged; richer attrs |
@@ -117,7 +119,7 @@ Orto remains the latency-sensitive store for I0/I2 once published to MinIO/EOTDL
 
 ## Orto merge caveats
 
-1. **Damaged shard:** root `geoaicubes_damaged_shards` records one **`Geodatacube_orto2025.zarr`** shard (checksum mismatch) filled with **0** at region `y` 36 864–40 960, `x` 12 288–16 384 (bands 0–4, `time_index` 1 in source). Build used `--allow-damaged-chunks` (see `logs/build_data_updates_orto_repair.log`).
+1. **Damaged shard:** root `geoaicubes_damaged_shards` records one **`Geodatacube_orto2025.zarr`** shard (checksum mismatch) filled with **0** at region `y` 36 864–40 960, `x` 12 288–16 384 (bands 0–4, `time_index` 1 in source). Build used `--allow-damaged-chunks`.
 2. **Consolidated metadata:** resilient merges call `zarr.consolidate_metadata` after low-level resize so `consolidated=True` opens match `data/time` array metadata (fixed Nov 2025).
 3. **Compression:** merged orto **on-disk** (~67 GiB) exceeds **logical** single-year uncompressed (~38.3 GiB) in the inventory — investigate re-encode settings before publishing the full orto stack to object storage.
 

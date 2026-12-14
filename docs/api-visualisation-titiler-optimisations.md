@@ -13,7 +13,7 @@ Scope: **Viewer** (viewer + tile serving). The viewer talks only to this API; it
 | Inventory cache | `io/inventory_cache.py` | Every reload re-opens every store (~244 ms–7.5 s) |
 | Store id resolution | `api/tiles.py` (`resolve_tile_target`) | STAC/catalog URLs stay host-agnostic |
 
-For Zarr layout benchmarks (updated vs optimised trees), see [performance-optimised-report.md](./performance-optimised-report.md). For operator runbooks and env SSOT, see [README.md](../README.md) (sections *Inventory cache*, *API workers*, *Tile response cache*).
+For Zarr layout benchmarks (updated vs optimised trees), see [performance-optimised-report.md](./performance-optimised-report.md). See [deployment](deployment.md) and [tile caching](optimisation.md#tile-response-cache).
 
 ---
 

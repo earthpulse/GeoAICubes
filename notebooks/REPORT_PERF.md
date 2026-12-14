@@ -1,5 +1,7 @@
 # baseline — measured read/process behaviour
 
+> Saved aggregates from a baseline run. See the [results index](../docs/reports/README.md) for context.
+
 Reference numbers for the **unmodified** demo stores in `data/updated/`.
 Every layout candidate is compared against these. Scenario ids follow
 `docs/performance-benchmarks.md`.

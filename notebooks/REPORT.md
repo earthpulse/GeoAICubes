@@ -1,5 +1,7 @@
 # ICGC GeoDataCube Zarr inventory — main findings
 
+> Source inventory snapshot. The current build also requires the 2023 land-cover map. See [input names](../docs/data.md).
+
 **Scope:** access and performance · frozen metadata for [performance-benchmarks.md](../docs/performance-benchmarks.md).
 
 **Sources:** `zarr_perf_inventory()` ([utils.py](utils.py), schema in [zarr_perf_inventory_report.md](zarr_perf_inventory_report.md)) run on the local ICGC delivery under `data/GEODATACUBE_ZARR_openEO/`. Machine-readable outputs: [reports/*.json](reports/).
