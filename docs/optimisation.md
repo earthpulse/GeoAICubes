@@ -119,7 +119,7 @@ In the viewer it is the **Change detection** panel on the focused side: pick a t
 and the **Layer / Change** switch below it flips that pane between its own imagery and
 the diff. The other pane keeps showing imagery throughout. The target is remembered
 while toggled off, so flipping back does not ask for the date again.
-The diff itself lives in `processing/change.py` (shared with the materialised D2.2
+The diff itself lives in `processing/change.py` (shared with the materialised
 change map), the route in `api/change_tiles.py`.
 
 | Decision | Reason |

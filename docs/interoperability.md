@@ -105,3 +105,29 @@ The browser origin must be listed in `GEOAICUBES_CORS_ORIGINS`, since tiles are 
 from the browser.
 
 GeoDataCubes source: https://datacloud.icgc.cat/datacloud/geodatacubes/
+
+## Repeat the Sentinel-2 analysis
+
+Open [notebook 05](../notebooks/05_interoperability.ipynb) from a fresh kernel.
+The resolver checks the prepared Sentinel-2 store first, then the original
+directory. Prefer the prepared store with named bands. Inspect the selected
+path and the Item before running the graph.
+
+1. Select Field1 and the June 2024 interval. The local workflow tries the
+   Zarr Item and can materialise a small NetCDF subset for compatible readers.
+   Record which path actually succeeded.
+2. Calculate NDVI from B08 and B04, then reduce over time. Check local results
+   against Xarray for the same bounds and valid pixels. Inspect the graph
+   and generated files under `notebooks/reports/`.
+3. For an optional remote comparison, launch Jupyter from the root with
+   `GEOAICUBES_INTEROP__RUN_CDSE=1 .venv/bin/jupyter lab notebooks`.
+   Authenticate through OIDC. A disabled or failed remote step provides no
+   remote measurement.
+4. Compare the same interval on CDSE Sentinel-2 L2A. A mean of individual
+   scene indices can differ from an index on a monthly composite. Cropping
+   arrays to common dimensions does not align their grids. Reproject and
+   match masks before drawing quantitative conclusions.
+
+Running a remote graph against the CDSE collection does not publish the
+local stores. External publication requires accessible assets, correct links,
+agreed usage terms and a separate access check.

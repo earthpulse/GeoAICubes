@@ -264,7 +264,7 @@ Each candidate should be recorded as its own hypothesis directory, e.g.
 ## Appendix — reproducing
 
 ```bash
-cd ~/Desktop/GeoAICubes
+# From the repository root
 
 # local
 set -a && . config/.env.example && set +a

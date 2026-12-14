@@ -23,6 +23,7 @@ From the repository root with Python 3.12+ and [uv](https://docs.astral.sh/uv/):
 
 ```bash
 uv sync --locked --extra notebooks
+test -f .env || cp config/.env.example .env
 uv run --no-sync geoaicubes --help
 .venv/bin/jupyter lab notebooks
 ```

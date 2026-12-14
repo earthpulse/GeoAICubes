@@ -16,7 +16,7 @@ local vs cloud, 2026-11-30. That document reports findings; this one explains th
 The CLI reads storage settings from the environment, so source the template first:
 
 ```bash
-cd ~/Desktop/GeoAICubes
+# From the repository root
 set -a && . config/.env.example && set +a
 ```
 

@@ -1,0 +1,2 @@
+# Supplement to the locked notebook environment. Record the resolved version per run.
+segmentation-models-pytorch
