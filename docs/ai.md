@@ -9,14 +9,13 @@ Start in the root. Set up [Jupyter](setup.md) and confirm that the local tree ha
 ```bash
 uv sync --locked --extra notebooks
 cp config/.env.example config/.env
-uv pip install --python .venv/bin/python -r notebooks/requirements-unet.txt
 source .venv/bin/activate
 cd notebooks
 mkdir -p artifacts checkpoints
 uv pip freeze > artifacts/environment.txt
 ```
 
-The segmentation package is an optional supplement outside the lockfile. Skip its installation for RF only. Capture the resolved environment before training. Use the activated Python directly to avoid resynchronising away the supplement. Start Jupyter with `jupyter lab` in this directory.
+The `notebooks` extra includes PyTorch and `segmentation-models-pytorch` for U-Net; the API Docker image omits that extra. For Random Forest only you can use a slimmer env, but the usual `uv sync --extra notebooks` is fine. Capture the resolved environment before training. Start Jupyter with `jupyter lab` in this directory.
 
 ## Training paths
 
