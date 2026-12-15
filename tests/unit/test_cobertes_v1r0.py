@@ -4,14 +4,15 @@ from __future__ import annotations
 
 import json
 
+import numpy as np
+import xarray as xr
+
 from geoaicubes.demo.cobertes_v1r0 import (
     ICGC_COBERTES_V1R0_CLASSES,
     assert_mcsc_metadata_consistency,
     mcsc_v1r0_palette_rgba,
 )
 from geoaicubes.io.zarr_derive import attach_categorical_metadata
-import numpy as np
-import xarray as xr
 
 
 def test_mcsc_table_and_palette_aligned() -> None:

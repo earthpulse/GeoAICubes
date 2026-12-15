@@ -85,7 +85,9 @@ def single_time_raster_dataset(
         raise ValueError(msg)
 
     tpl_var = template[variable]
-    if int(tpl_var.sizes["y"]) != grid.shape[0] or int(tpl_var.sizes["x"]) != grid.shape[1]:
+    y_ok = int(tpl_var.sizes["y"]) == grid.shape[0]
+    x_ok = int(tpl_var.sizes["x"]) == grid.shape[1]
+    if not y_ok or not x_ok:
         msg = (
             f"raster {grid.shape} does not match template "
             f"({tpl_var.sizes['y']}, {tpl_var.sizes['x']})"

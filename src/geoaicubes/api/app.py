@@ -43,9 +43,7 @@ def cors_allow_origins() -> list[str]:
     included too — Vite shows both URLs and they are different origins to the browser.
     """
     raw = os.environ.get("GEOAICUBES_CORS_ORIGINS", "").strip()
-    from_env = (
-        [part.strip() for part in raw.split(",") if part.strip()] if raw else []
-    )
+    from_env = [part.strip() for part in raw.split(",") if part.strip()] if raw else []
     if not from_env:
         return list(_DEFAULT_CORS_ORIGINS)
     seen: set[str] = set()

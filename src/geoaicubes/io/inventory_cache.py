@@ -232,9 +232,7 @@ class InventoryCache:
                 self._note_validated(key, now)
                 self._note_hit(key)
                 return entry.stores, True
-            logger.info(
-                "inventory changed (%d stores); rebuilding", len(store_ids)
-            )
+            logger.info("inventory changed (%d stores); rebuilding", len(store_ids))
         elif entry is not None:
             logger.info(
                 "store set changed (%d -> %d); rebuilding inventory",

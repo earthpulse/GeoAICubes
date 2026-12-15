@@ -13,8 +13,8 @@ _ENV = _ROOT / "config" / ".env"
 def _load_env() -> None:
     if not _ENV.is_file():
         msg = (
-            f"config/.env is missing. Create it: cp config/.env.example config/.env\n"
-            f"(CI copies the template before make check.)"
+            "config/.env is missing. Create it: cp config/.env.example config/.env\n"
+            "(CI copies the template before make check.)"
         )
         print(msg, file=sys.stderr)
         raise SystemExit(1)

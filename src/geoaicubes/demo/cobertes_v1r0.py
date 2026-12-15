@@ -2,12 +2,12 @@
 
 Labels match the 41-class legend in ICGC's GeoDataCube access notebook
 (``data/GEODATACUBE_ZARR_openEO/GeoDataCube_access_XARRAYvsZARR_cat``).
-Colours are the official ``rgb_list`` for raster values ``0``–``41``.
+Colours are the official ``rgb_list`` for raster values ``0``-``41``.
 """
 
 from __future__ import annotations
 
-# Catalan labels, code = raster uint8 (1–41 trainable; 0 = background / nodata).
+# Catalan labels, code = raster uint8 (1-41 trainable; 0 = background / nodata).
 ICGC_COBERTES_V1R0_CLASSES: dict[int, str] = {
     0: "No data / background",
     1: "Conreus herbacis",
@@ -53,7 +53,7 @@ ICGC_COBERTES_V1R0_CLASSES: dict[int, str] = {
     41: "Mar",
 }
 
-# RGB from ICGC notebook ``rgb_list``: index ``code - 1`` for raster class ``code`` (1…41).
+# ICGC ``rgb_list``: palette index is ``code - 1`` for class ``code`` (1-41).
 _MCSC_RGB_FULL: tuple[tuple[int, int, int], ...] = (
     (255, 255, 0),
     (204, 255, 51),

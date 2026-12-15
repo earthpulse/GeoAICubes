@@ -6,7 +6,7 @@ import numpy as np
 import xarray as xr
 
 from geoaicubes.interop.export import bands_as_data_variables, export_openeo_netcdf
-from geoaicubes.interop.layout import MultibandLayout, resolve_multiband_layout
+from geoaicubes.interop.layout import resolve_multiband_layout
 from geoaicubes.interop.subset import CubeSubset, subset_dataset
 
 

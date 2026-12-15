@@ -27,7 +27,9 @@ def _band_dim_in_dims(dims: tuple[str, ...] | list[str]) -> str | None:
     return None
 
 
-def layout_from_stac_item(item: pystac.Item, asset_key: str | None = None) -> MultibandLayout | None:
+def layout_from_stac_item(
+    item: pystac.Item, asset_key: str | None = None
+) -> MultibandLayout | None:
     """Read ``cube:variables`` when the Item declares a multiband data variable."""
     variables: dict[str, Any] = item.properties.get("cube:variables") or {}
     if not variables:
@@ -74,7 +76,9 @@ def resolve_multiband_layout(
     from_ds = layout_from_dataset(ds)
     if from_ds is not None:
         return from_ds
-    msg = "Could not resolve a multiband array variable (expected a band-like dimension)."
+    msg = (
+        "Could not resolve a multiband array variable (expected a band-like dimension)."
+    )
     raise ValueError(msg)
 
 

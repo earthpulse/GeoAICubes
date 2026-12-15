@@ -59,7 +59,8 @@ def build_ndvi_temporal_mean_graph(
         subset=subset,
         bands=(red_band, nir_band),
     )
-    return reduce_temporal_mean(ndvi_from_red_nir(cube, red_band=red_band, nir_band=nir_band))
+    ndvi = ndvi_from_red_nir(cube, red_band=red_band, nir_band=nir_band)
+    return reduce_temporal_mean(ndvi)
 
 
 def raster_slice_stats(values: np.ndarray) -> dict[str, float | int]:
@@ -116,8 +117,9 @@ def xarray_ndvi_stack(
     layout = resolve_multiband_layout(ds, item=item)
     sliced = subset_dataset(ds, subset)
     stack = sliced[layout.array_var]
-    red = stack.sel({layout.band_dim: red_band}).drop_vars(layout.band_dim, errors="ignore")
-    nir = stack.sel({layout.band_dim: nir_band}).drop_vars(layout.band_dim, errors="ignore")
+    drop_band = {"errors": "ignore"}
+    red = stack.sel({layout.band_dim: red_band}).drop_vars(layout.band_dim, **drop_band)
+    nir = stack.sel({layout.band_dim: nir_band}).drop_vars(layout.band_dim, **drop_band)
     spatial = [d for d in red.dims if d not in (layout.band_dim, "time", "t")]
     ndvi = xr.apply_ufunc(
         _ndvi_from_io,
@@ -251,7 +253,9 @@ def compare_ndvi_time_series(
     red_band: str = NDVI_RED_NIR[0],
     nir_band: str = NDVI_RED_NIR[1],
 ) -> NdviSeriesComparison:
-    stack_xr = xarray_ndvi_stack(zarr_store, subset, red_band=red_band, nir_band=nir_band)
+    stack_xr = xarray_ndvi_stack(
+        zarr_store, subset, red_band=red_band, nir_band=nir_band
+    )
     nc_path = export_openeo_netcdf(zarr_store, subset, (red_band, nir_band))
     stack_local, times = local_ndvi_stack(
         connection, nc_path, subset, red_band=red_band, nir_band=nir_band

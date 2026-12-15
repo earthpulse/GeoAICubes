@@ -103,7 +103,7 @@ def subset_dataset(
     *,
     time_dim: str | None = None,
 ) -> xr.Dataset:
-    """Apply temporal and bbox filters in coordinate space (projected x/y when present)."""
+    """Temporal and bbox filters in coordinate space (projected x/y when set)."""
     t_dim = time_dim or time_dim_name(ds)
     t_mask = temporal_index_mask(ds[t_dim], *subset.temporal_extent)
     t_idx = np.where(t_mask)[0]

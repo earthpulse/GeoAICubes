@@ -60,7 +60,7 @@ def zarr_perf_inventory(
     open_dataset
         Open with xarray for CRS, extent, variables, and optional read probes.
     first_read
-        Time a scalar and a 256×256 window on the primary variable.
+        Time a scalar and a 256x256 window on the primary variable.
     verbose
         Print a human summary (tables in notebooks).
     report_json_path
@@ -159,7 +159,9 @@ def _resolve_store(
         "mode": cfg.mode,
         "access": cfg,
         "target": target,
-        "local_dir": local_dir if local_dir is not None and local_dir.is_dir() else None,
+        "local_dir": (
+            local_dir if local_dir is not None and local_dir.is_dir() else None
+        ),
         "store_repr": str(target),
         "label": store_id,
         "store_id": store_id,
@@ -201,7 +203,7 @@ def _fill_logical(report: dict[str, Any], ds: xr.Dataset, *, first_read: bool) -
     if px_x:
         logical["perf_windows"] = {
             "256_px_side_m": 256 * px_x,
-            "640_m_square_px": int(round(640 / px_x)),
+            "640_m_square_px": round(640 / px_x),
         }
     report["logical"] = logical
 
@@ -325,7 +327,7 @@ def _print_inventory_summary(report: dict[str, Any]) -> None:
         first_win = report.get("first_window_read")
         if first_win:
             print(
-                f"First 256×256 window: {first_win['logical_bytes'] / 1e6:.3f} MB "
+                f"First 256x256 window: {first_win['logical_bytes'] / 1e6:.3f} MB "
                 f"logical, {first_win['ms']} ms"
             )
 

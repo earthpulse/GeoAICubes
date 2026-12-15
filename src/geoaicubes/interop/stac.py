@@ -15,10 +15,13 @@ def load_item(path: str | Path) -> pystac.Item:
     return pystac.Item.from_file(str(path))
 
 
-def item_overview_rows(item: pystac.Item, *, asset_key: str | None = None) -> list[tuple[str, Any]]:
+def item_overview_rows(
+    item: pystac.Item, *, asset_key: str | None = None
+) -> list[tuple[str, Any]]:
     key = asset_key or next(iter(item.assets))
     asset = item.assets[key]
-    band_meta = asset.to_dict().get("bands") or asset.to_dict().get("raster:bands") or []
+    asset_dict = asset.to_dict()
+    band_meta = asset_dict.get("bands") or asset_dict.get("raster:bands") or []
     band_names = [b.get("name", b) for b in band_meta[:6]]
     if len(band_meta) > 6:
         band_names.append("...")
@@ -28,14 +31,19 @@ def item_overview_rows(item: pystac.Item, *, asset_key: str | None = None) -> li
         ("proj", item.properties.get("proj:code")),
         (
             "time range",
-            (item.properties.get("start_datetime"), item.properties.get("end_datetime")),
+            (
+                item.properties.get("start_datetime"),
+                item.properties.get("end_datetime"),
+            ),
         ),
         (f"asset[{key}] href", asset.href),
         ("band names (sample)", band_names),
     ]
 
 
-def item_overview_dataframe(item: pystac.Item, *, asset_key: str | None = None) -> pd.DataFrame:
+def item_overview_dataframe(
+    item: pystac.Item, *, asset_key: str | None = None
+) -> pd.DataFrame:
     rows = item_overview_rows(item, asset_key=asset_key)
     return pd.DataFrame(rows, columns=["field", "value"])
 
@@ -60,7 +68,7 @@ def materialize_item_with_asset_hrefs(
     catalog_root: Path | None = None,
     out_dir: Path | None = None,
 ) -> Path:
-    """Write a standalone Item JSON with concrete ``href`` values (e.g. local Zarr path)."""
+    """Write Item JSON with concrete asset ``href`` values (e.g. local Zarr)."""
     if isinstance(item, Path):
         raw_path = item
         raw = json.loads(item.read_text())

@@ -6,9 +6,8 @@ import os
 from collections.abc import Callable, Iterable
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from dataclasses import dataclass
-from typing import Any
-
 from io import BytesIO
+from typing import Any
 
 import joblib
 import numpy as np
@@ -43,7 +42,7 @@ def iter_coarse_blocks(
     width: int,
     block: int,
 ) -> list[tuple[int, int, int, int]]:
-    """``(y0, y1, x0, x1)`` tiles covering a ``height × width`` index grid."""
+    """``(y0, y1, x0, x1)`` tiles covering a ``height x width`` index grid."""
     spans: list[tuple[int, int, int, int]] = []
     for y0 in range(0, height, block):
         y1 = min(y0 + block, height)

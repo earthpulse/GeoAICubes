@@ -22,18 +22,26 @@ def bands_as_data_variables(
     bands: Sequence[str],
     layout: MultibandLayout,
 ) -> xr.Dataset:
-    """Split a multiband stack into top-level variables (local openEO ``load_collection``)."""
+    """Split multiband stack into variables (openEO ``load_collection`` style)."""
     array = ds[layout.array_var]
     if layout.band_dim not in array.dims:
-        msg = f"Band dimension {layout.band_dim!r} not in {layout.array_var!r} dims {array.dims}."
+        msg = (
+            f"Band dimension {layout.band_dim!r} not in "
+            f"{layout.array_var!r} dims {array.dims}."
+        )
         raise ValueError(msg)
     available = {str(v) for v in array.coords[layout.band_dim].values}
     missing = [b for b in bands if b not in available]
     if missing:
-        msg = f"Requested bands {missing} not in {layout.band_dim} coordinate {sorted(available)}."
+        msg = (
+            f"Requested bands {missing} not in {layout.band_dim} "
+            f"coordinate {sorted(available)}."
+        )
         raise ValueError(msg)
     variables = {
-        band: array.sel({layout.band_dim: band}).drop_vars(layout.band_dim, errors="ignore")
+        band: array.sel({layout.band_dim: band}).drop_vars(
+            layout.band_dim, errors="ignore"
+        )
         for band in bands
     }
     out = xr.Dataset(variables)

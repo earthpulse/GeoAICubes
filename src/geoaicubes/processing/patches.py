@@ -207,16 +207,12 @@ def extract_patch_features(
         if progress:
             iterator = tqdm(groups, desc="Orto slabs", unit="slab")
         for group in iterator:
-            idx, rows = _extract_one_patch_group(
-                group, read_block, scale, patch_size
-            )
+            idx, rows = _extract_one_patch_group(group, read_block, scale, patch_size)
             _store(idx, rows)
     else:
         with ThreadPoolExecutor(max_workers=workers) as pool:
             futures = [
-                pool.submit(
-                    _extract_one_patch_group, g, read_block, scale, patch_size
-                )
+                pool.submit(_extract_one_patch_group, g, read_block, scale, patch_size)
                 for g in groups
             ]
             completed = as_completed(futures)

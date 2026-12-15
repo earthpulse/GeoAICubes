@@ -112,9 +112,7 @@ def _tile_for(lon: float, lat: float, z: int) -> TileRequest:
     return TileRequest(z=int(tile.z), x=int(tile.x), y=int(tile.y))
 
 
-def _level_group(
-    target: StoreTarget, zoom: int, tile_size: int = 256
-) -> str | None:
+def _level_group(target: StoreTarget, zoom: int, tile_size: int = 256) -> str | None:
     """Overview group the API would serve for ``zoom``; ``None`` for the base array.
 
     Reuses the API's own selector so the benchmark cannot drift from what users get.

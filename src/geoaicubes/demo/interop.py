@@ -43,7 +43,10 @@ def resolve_demo_sentinel_zarr(root: Path | None = None) -> Path:
         path = base / rel
         if path.is_dir():
             return path
-    msg = f"Demo Sentinel Zarr {DEMO_SENTINEL_ITEM_ID} not found under data/updated or delivery path."
+    msg = (
+        f"Demo Sentinel Zarr {DEMO_SENTINEL_ITEM_ID} not found under "
+        "data/updated or delivery path."
+    )
     raise FileNotFoundError(msg)
 
 

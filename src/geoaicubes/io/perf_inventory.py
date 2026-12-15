@@ -27,6 +27,7 @@ from geoaicubes.io.s3 import get_s3_filesystem
 def _is_remote_target(target: str | Path) -> bool:
     return isinstance(target, str) and "://" in target
 
+
 _TIME_DIMS = ("time", "t", "Time")
 _BAND_DIMS = ("bands", "band", "Band")
 
@@ -51,7 +52,7 @@ def build_store_performance_profile(
     if px_x:
         perf_windows = InventoryPerfWindows(
             px_256_side_m=256 * px_x,
-            m640_square_px=int(round(640 / px_x)),
+            m640_square_px=round(640 / px_x),
         )
 
     primary = _primary_data_var(ds)
@@ -99,7 +100,9 @@ def _on_disk_bytes(store: Path) -> tuple[int, int]:
     return total, nfiles
 
 
-def _load_zarr_root_json(target: str | Path, access: StoreAccess) -> dict[str, Any] | None:
+def _load_zarr_root_json(
+    target: str | Path, access: StoreAccess
+) -> dict[str, Any] | None:
     if not _is_remote_target(target):
         path = Path(target)
         p = path / "zarr.json"
@@ -107,7 +110,10 @@ def _load_zarr_root_json(target: str | Path, access: StoreAccess) -> dict[str, A
             return json.loads(p.read_text(encoding="utf-8"))
         zm = path / ".zmetadata"
         if zm.is_file():
-            return {"_note": "Zarr v2-style store", ".zmetadata_bytes": zm.stat().st_size}
+            return {
+                "_note": "Zarr v2-style store",
+                ".zmetadata_bytes": zm.stat().st_size,
+            }
         return None
     if access.mode != "s3":
         return None
@@ -377,4 +383,3 @@ def _probe_reads(ds: xr.Dataset, primary: str) -> InventoryProbeTimings:
         first_window_read_ms=window_ms,
         first_window_logical_bytes=window_bytes,
     )
-

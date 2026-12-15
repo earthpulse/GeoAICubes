@@ -62,9 +62,7 @@ def workers_from_env() -> int:
     if value < 1:
         return DEFAULT_WORKERS
     if value > MAX_WORKERS:
-        logger.warning(
-            "GEOAICUBES_API_WORKERS=%d clamped to %d", value, MAX_WORKERS
-        )
+        logger.warning("GEOAICUBES_API_WORKERS=%d clamped to %d", value, MAX_WORKERS)
         return MAX_WORKERS
     return value
 

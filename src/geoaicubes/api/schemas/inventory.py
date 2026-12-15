@@ -58,7 +58,7 @@ class InventoryProbeTimings(BaseModel):
 
 
 class StorePerformanceProfile(BaseModel):
-    """Performance-oriented layout and probe data (``geoaicubes.perf.zarr_perf_inventory``)."""
+    """Layout and probe data from ``geoaicubes.perf.zarr_perf_inventory``."""
 
     on_disk: InventoryOnDisk | None = None
     zarr_root: InventoryZarrRoot | None = None

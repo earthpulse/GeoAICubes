@@ -220,9 +220,7 @@ def snapshot_dir(tmp_path, monkeypatch):
     return target
 
 
-def test_second_process_reuses_the_first_ones_snapshot(
-    zarr_root, snapshot_dir
-) -> None:
+def test_second_process_reuses_the_first_ones_snapshot(zarr_root, snapshot_dir) -> None:
     """Simulates a second uvicorn worker: fresh memory, same shared directory."""
     access = _access(zarr_root)
     ids = ["a.zarr"]
@@ -274,9 +272,7 @@ def test_snapshot_for_a_different_scope_is_ignored(
     shutil.copytree(zarr_root / "a.zarr", other / "a.zarr")
     build = _real_inventory
 
-    InventoryCache().get_or_build(
-        _access(zarr_root), store_ids=["a.zarr"], build=build
-    )
+    InventoryCache().get_or_build(_access(zarr_root), store_ids=["a.zarr"], build=build)
     builds = {"n": 0}
 
     def counting(ids: list[str]):

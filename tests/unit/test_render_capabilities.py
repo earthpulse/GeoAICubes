@@ -7,9 +7,8 @@ import pytest
 import xarray as xr
 
 from geoaicubes.config import get_store_access_from_env
-from geoaicubes.demo.icgc_derived import UPDATED_STORES
+from geoaicubes.demo.icgc_derived import DEMO_COBERTES_CLASSES, UPDATED_STORES
 from geoaicubes.io.inventory import open_dataset_for_tests
-from geoaicubes.demo.icgc_derived import DEMO_COBERTES_CLASSES
 from geoaicubes.io.render import (
     infer_render_capability,
     infer_store_render_capabilities,

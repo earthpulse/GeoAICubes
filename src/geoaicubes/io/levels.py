@@ -132,9 +132,7 @@ def level_from_query(
     """
     if not enabled:
         return None
-    return _level_from_query_cached(
-        str(store), int(zoom), int(tile_size), prefer
-    )
+    return _level_from_query_cached(str(store), int(zoom), int(tile_size), prefer)
 
 
 @lru_cache(maxsize=_LEVEL_CACHE_MAX)

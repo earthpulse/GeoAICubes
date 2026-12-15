@@ -35,7 +35,7 @@ DEMO_S2_BAND_NAMES = (
     "B12",
 )
 
-# Full MCSC v1r0 raster taxonomy (41 classes). Prefer this over the old 16-entry summary.
+# Full MCSC v1r0 taxonomy (41 classes); prefer over the old 16-entry summary.
 DEMO_COBERTES_CLASSES = ICGC_COBERTES_V1R0_CLASSES
 
 

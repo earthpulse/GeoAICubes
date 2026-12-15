@@ -112,7 +112,7 @@ def load_datacube_with_netcdf_bridge(
     export_dir: Path | None = None,
     export_filename: str = "openeo_subset.nc",
 ) -> LocalLoadResult:
-    """Try ``load_stac`` on a static Item; fall back to exported CF-NetCDF + ``load_collection``."""
+    """``load_stac`` on a static Item, else CF-NetCDF + ``load_collection``."""
     _require_openeo()
     stac_url = str(stac_item_url)
     try:
@@ -129,9 +129,7 @@ def load_datacube_with_netcdf_bridge(
             out_dir=export_dir,
             filename=export_filename,
         )
-        cube = load_collection_datacube(
-            connection, nc_path, subset=subset, bands=bands
-        )
+        cube = load_collection_datacube(connection, nc_path, subset=subset, bands=bands)
         return LocalLoadResult(
             cube=cube,
             mode="load_collection(netcdf bridge)",

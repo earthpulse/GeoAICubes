@@ -15,7 +15,7 @@ DiscoveryMode = Literal["filesystem", "s3"]
 
 
 class StorageConfigError(RuntimeError):
-    """Missing storage environment — create ``config/.env`` from ``config/.env.example``."""
+    """Missing storage env; copy ``config/.env.example`` to ``config/.env``."""
 
 
 def project_root() -> Path:
