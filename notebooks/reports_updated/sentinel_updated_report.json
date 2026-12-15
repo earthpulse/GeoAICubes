@@ -1,8 +1,9 @@
 {
-  "store": "data/updated/Geodatacube_S22024_2025.zarr",
+  "store": "/home/juan/Desktop/GeoAICubes/data/updated/Geodatacube_S22024_2025.zarr",
   "label": "sentinel_updated",
+  "mode": "filesystem",
   "on_disk": {
-    "encoded_bytes": 1160216917,
+    "encoded_bytes": 1160220877,
     "encoded_mib": 1106.47,
     "file_count": 189
   },
@@ -187,7 +188,7 @@
       "logical_bytes_per_array_chunk": 15680
     }
   },
-  "open_ms": 14.95,
+  "open_ms": 23.13,
   "logical": {
     "crs": "EPSG:32631",
     "extent_xy": [
@@ -239,9 +240,10 @@
     "primary_variable": "data",
     "time": {
       "dim": "time",
-      "count": 240,
+      "values": null,
       "start": "2024-01-01T00:00:00",
-      "end": "2025-10-01T00:00:00"
+      "end": "2025-10-01T00:00:00",
+      "count": 240
     },
     "perf_windows": {
       "256_px_side_m": 2560.0,
@@ -274,10 +276,12 @@
       "attrs_nodata": null,
       "scale_factor": null,
       "add_offset": null,
-      "attrs_sample_keys": []
+      "attrs_sample_keys": [
+        "geoaicubes_stats"
+      ]
     }
   ],
-  "first_scalar_read_ms": 15.37,
+  "first_scalar_read_ms": 26.06,
   "first_window_read": {
     "selection": {
       "y": "slice(0, 256, None)",
@@ -286,6 +290,6 @@
       "time": 0
     },
     "logical_bytes": 131072,
-    "ms": 13.84
+    "ms": 19.5
   }
 }

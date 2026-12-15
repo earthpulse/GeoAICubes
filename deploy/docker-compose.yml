@@ -1,5 +1,5 @@
-# Default single stack (project name geoaicubes, data/optimised via config/.env.example).
-# Alternate roots/ports: override vars in an env file (see config/.env.example) and optional deploy/docker-compose.ports-updated.yml.
+# Local stack (project geoaicubes). Env: config/.env via make up / make up-d.
+# Alternate roots/ports: edit config/.env or optional deploy/docker-compose.ports-updated.yml.
 name: geoaicubes
 
 services:

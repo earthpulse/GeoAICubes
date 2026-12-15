@@ -14,7 +14,7 @@ The CLI reads storage settings from the environment, so source the template firs
 
 ```bash
 # From the repository root
-set -a && . config/.env.example && set +a
+set -a && . config/.env && set +a
 export GEOAICUBES_LOCAL__ROOT=data/updated  # reference tree
 ```
 

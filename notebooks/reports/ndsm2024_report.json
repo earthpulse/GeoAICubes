@@ -1,6 +1,7 @@
 {
-  "store": "data/GEODATACUBE_ZARR_openEO/Geodatacube_nDSM2024.zarr",
+  "store": "/home/juan/Desktop/GeoAICubes/data/GEODATACUBE_ZARR_openEO/Geodatacube_nDSM2024.zarr",
   "label": "ndsm2024",
+  "mode": "filesystem",
   "on_disk": {
     "encoded_bytes": 1621237817,
     "encoded_mib": 1546.13,
@@ -124,9 +125,9 @@
       "logical_bytes_per_array_chunk": 156800
     }
   },
-  "open_ms": 13.99,
+  "open_ms": 13.92,
   "logical": {
-    "crs": "EPSG:25831",
+    "crs": null,
     "extent_xy": [
       427000.5,
       4611300.5,
@@ -201,13 +202,13 @@
       ]
     }
   ],
-  "first_scalar_read_ms": 6.12,
+  "first_scalar_read_ms": 11.9,
   "first_window_read": {
     "selection": {
       "y": "slice(0, 256, None)",
       "x": "slice(0, 256, None)"
     },
     "logical_bytes": 262144,
-    "ms": 7.43
+    "ms": 10.61
   }
 }

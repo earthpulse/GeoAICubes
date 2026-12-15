@@ -19,7 +19,7 @@ From the repository root with Python 3.12+ and [uv](https://docs.astral.sh/uv/):
 
 ```bash
 uv sync --locked --extra notebooks
-test -f .env || cp config/.env.example .env
+cp config/.env.example config/.env   # required for make, Compose, and tests
 uv run --no-sync geoaicubes --help
 .venv/bin/jupyter lab notebooks
 ```
@@ -38,7 +38,7 @@ if stores:
         print(cube.sizes)
 ```
 
-To explore the same stores with Docker Compose, run `make up-d`. Check [health](http://localhost:8000/health), open the [viewer](http://localhost:5173) and select a layer and date. Run `make down` when finished.
+To explore the same stores with Docker Compose, create `config/.env` (see [setup](docs/setup.md)), then run `make up-d`. Check [health](http://localhost:8000/health), open the [viewer](http://localhost:5173) and select a layer and date. Run `make down` when finished. For a remote bucket use `make up-cloud-d` / `make down-cloud`.
 
 ## How the components fit together
 

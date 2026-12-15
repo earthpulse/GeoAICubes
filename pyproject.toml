@@ -9,6 +9,7 @@ dependencies = [
     "fastapi>=0.115,<1",
     "pydantic-settings>=2.6",
     "s3fs>=2024.6.0",
+    "segmentation-models-pytorch>=0.6.0",
     "titiler-xarray[full]>=2.4.1",
     "tqdm>=4.66",
     "typer>=0.15,<1",

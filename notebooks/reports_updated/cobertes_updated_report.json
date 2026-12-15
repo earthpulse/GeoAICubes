@@ -1,10 +1,11 @@
 {
-  "store": "data/updated/GeoDataCube_cobertes-sol-v1r0-2023_2024.zarr",
+  "store": "/home/juan/Desktop/GeoAICubes/data/updated/GeoDataCube_cobertes-sol-v1r0-2023_2024.zarr",
   "label": "cobertes_updated",
+  "mode": "filesystem",
   "on_disk": {
-    "encoded_bytes": 19389178,
-    "encoded_mib": 18.49,
-    "file_count": 47
+    "encoded_bytes": 38743614,
+    "encoded_mib": 36.95,
+    "file_count": 89
   },
   "zarr_root": {
     "zarr_format": 3,
@@ -24,15 +25,18 @@
   "arrays_physical": {
     "data": {
       "shape": [
+        2,
         19600,
         32000
       ],
       "dtype": "uint8",
       "dims": [
+        "time",
         "y",
         "x"
       ],
       "chunk_shape": [
+        1,
         4096,
         4096
       ],
@@ -41,6 +45,7 @@
         "sharding_indexed"
       ],
       "shard_inner_chunk_shape": [
+        1,
         512,
         512
       ],
@@ -49,10 +54,11 @@
         "blosc({'typesize': 1, 'cname': 'zstd', 'clevel': 7, 'shuffle': 'bitshuffle', 'blocksize': 0})"
       ],
       "chunk_counts_per_dim": [
+        2,
         5,
         8
       ],
-      "num_chunks": 40,
+      "num_chunks": 80,
       "logical_bytes_per_array_chunk": 16777216,
       "logical_bytes_per_inner_chunk": 262144
     },
@@ -70,6 +76,32 @@
       "compression_detail": [
         "zstd"
       ]
+    },
+    "time": {
+      "shape": [
+        2
+      ],
+      "dtype": "int64",
+      "dims": [
+        "time"
+      ],
+      "chunk_shape": [
+        2
+      ],
+      "fill_value": 0,
+      "codec_names": [
+        "bytes",
+        "zstd"
+      ],
+      "shard_inner_chunk_shape": null,
+      "compression_detail": [
+        "zstd"
+      ],
+      "chunk_counts_per_dim": [
+        1
+      ],
+      "num_chunks": 1,
+      "logical_bytes_per_array_chunk": 16
     },
     "x": {
       "shape": [
@@ -124,7 +156,7 @@
       "logical_bytes_per_array_chunk": 156800
     }
   },
-  "open_ms": 12.28,
+  "open_ms": 21.5,
   "logical": {
     "crs": "EPSG:25831",
     "extent_xy": [
@@ -138,11 +170,13 @@
       "y": 1.0
     },
     "dims": {
+      "time": 2,
       "y": 19600,
       "x": 32000
     },
     "coords": {
       "spatial_ref": "int64",
+      "time": "datetime64[ns]",
       "x": "float64",
       "y": "float64"
     },
@@ -170,7 +204,16 @@
       "dtype": "uint8"
     },
     "primary_variable": "data",
-    "time": null,
+    "time": {
+      "dim": "time",
+      "values": [
+        "2023-01-01T00:00:00",
+        "2024-01-01T00:00:00"
+      ],
+      "start": "2023-01-01T00:00:00",
+      "end": "2024-01-01T00:00:00",
+      "count": 2
+    },
     "perf_windows": {
       "256_px_side_m": 256.0,
       "640_m_square_px": 640
@@ -180,16 +223,19 @@
     {
       "name": "data",
       "dims": [
+        "time",
         "y",
         "x"
       ],
       "dtype": "uint8",
       "shape": [
+        2,
         19600,
         32000
       ],
-      "logical_mib": 598.14,
+      "logical_mib": 1196.29,
       "xarray_encoding_chunks": {
+        "time": 1,
         "y": 512,
         "x": 512
       },
@@ -207,13 +253,14 @@
       ]
     }
   ],
-  "first_scalar_read_ms": 6.29,
+  "first_scalar_read_ms": 11.44,
   "first_window_read": {
     "selection": {
       "y": "slice(0, 256, None)",
-      "x": "slice(0, 256, None)"
+      "x": "slice(0, 256, None)",
+      "time": 0
     },
     "logical_bytes": 65536,
-    "ms": 6.44
+    "ms": 11.83
   }
 }

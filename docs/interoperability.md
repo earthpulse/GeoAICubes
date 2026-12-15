@@ -47,7 +47,7 @@ Build and validate the static tree with the `geoaicubes stac` CLI; conformance o
 
 Run `stac inspect <store>` to see, before writing anything, whether a cube is fully describable and which parameters you still need to supply.
 
-**STAC Browser.** Point it at either the Landing Page (API) or the static `catalog.json` root. The hosted instance at `https://planetlabs.github.io` is in the default `GEOAICUBES_CORS_ORIGINS`. For local browsing, start the API with `make api` (env from `config/.env.example`).
+**STAC Browser.** Point it at either the Landing Page (API) or the static `catalog.json` root. The hosted instance at `https://planetlabs.github.io` is in the default `GEOAICUBES_CORS_ORIGINS`. For local browsing, start the API with `make api` (env from `config/.env`).
 
 ### URLs: relative by default, so the artefact is portable
 

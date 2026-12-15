@@ -128,7 +128,7 @@ The curve flattens around **8**: wall clock is limited by client concurrency as 
 
 **Reload vs workers:** Uvicorn **silently ignores** `--workers` when `--reload` is on. The entrypoint **exits with an error** if both are requested (`GEOAICUBES_API_RELOAD=true` + workers > 1).
 
-**Benchmark script:** `scripts/bench_workers.py` — derives tile coordinates from the store extent and rejects rounds with non-200 or tiny bodies (guards against bogus “fast” 404 runs).
+The sweep derived tile coordinates from the store extent and rejected rounds with non-200 or tiny bodies, so a run of 404s could not look like a fast result.
 
 Defaults: code default **1** worker; **8** in `config/.env.example` and Compose for production-shaped demos. Local development uses `make api` (reload, one worker).
 

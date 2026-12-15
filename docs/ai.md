@@ -8,7 +8,7 @@ Start in the root. Set up [Jupyter](setup.md) and confirm that the local tree ha
 
 ```bash
 uv sync --locked --extra notebooks
-test -f .env || cp config/.env.example .env
+cp config/.env.example config/.env
 uv pip install --python .venv/bin/python -r notebooks/requirements-unet.txt
 source .venv/bin/activate
 cd notebooks

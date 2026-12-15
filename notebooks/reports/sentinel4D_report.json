@@ -1,6 +1,7 @@
 {
-  "store": "data/GEODATACUBE_ZARR_openEO/Geodatacube_S22024_2025.zarr",
+  "store": "/home/juan/Desktop/GeoAICubes/data/GEODATACUBE_ZARR_openEO/Geodatacube_S22024_2025.zarr",
   "label": "sentinel4D",
+  "mode": "filesystem",
   "on_disk": {
     "encoded_bytes": 1280562345,
     "encoded_mib": 1221.24,
@@ -186,7 +187,7 @@
       "logical_bytes_per_array_chunk": 15680
     }
   },
-  "open_ms": 11.89,
+  "open_ms": 23.04,
   "logical": {
     "crs": "EPSG:32631",
     "extent_xy": [
@@ -238,9 +239,10 @@
     "primary_variable": "data",
     "time": {
       "dim": "time",
-      "count": 240,
+      "values": null,
       "start": "2024-01-01T00:00:00",
-      "end": "2025-10-01T00:00:00"
+      "end": "2025-10-01T00:00:00",
+      "count": 240
     },
     "perf_windows": {
       "256_px_side_m": 2560.0,
@@ -276,7 +278,7 @@
       "attrs_sample_keys": []
     }
   ],
-  "first_scalar_read_ms": 4.13,
+  "first_scalar_read_ms": 23.8,
   "first_window_read": {
     "selection": {
       "y": "slice(0, 256, None)",
@@ -285,6 +287,6 @@
       "time": 0
     },
     "logical_bytes": 131072,
-    "ms": 4.53
+    "ms": 21.17
   }
 }

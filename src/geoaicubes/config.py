@@ -15,7 +15,7 @@ DiscoveryMode = Literal["filesystem", "s3"]
 
 
 class StorageConfigError(RuntimeError):
-    """Missing storage environment — see ``config/.env.example``."""
+    """Missing storage environment — create ``config/.env`` from ``config/.env.example``."""
 
 
 def project_root() -> Path:
@@ -72,8 +72,8 @@ def _require_non_empty_env(*keys: str, purpose: str) -> str:
             return str(raw).strip()
     listed = ", ".join(keys)
     msg = (
-        f"Storage not configured: set {listed} in the environment or repo `.env` "
-        f"({purpose}). See config/.env.example."
+        f"Storage not configured: set {listed} in the environment or `config/.env` "
+        f"({purpose}). Copy config/.env.example to config/.env."
     )
     raise StorageConfigError(msg)
 

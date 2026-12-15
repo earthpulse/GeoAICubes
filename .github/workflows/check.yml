@@ -24,5 +24,8 @@ jobs:
       - name: Install (frozen lockfile, dev tools)
         run: uv sync --frozen --group dev
 
+      - name: Environment file
+        run: cp config/.env.example config/.env
+
       - name: Lint, format, tests
         run: make check

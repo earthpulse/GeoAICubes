@@ -1,8 +1,9 @@
 {
-  "store": "data/updated/Geodatacube_orto_2024_2025.zarr",
+  "store": "/home/juan/Desktop/GeoAICubes/data/updated/Geodatacube_orto_2024_2025.zarr",
   "label": "orto_merged",
+  "mode": "filesystem",
   "on_disk": {
-    "encoded_bytes": 70626764595,
+    "encoded_bytes": 70626766289,
     "encoded_mib": 67354.93,
     "file_count": 1294
   },
@@ -192,7 +193,7 @@
       "logical_bytes_per_array_chunk": 313600
     }
   },
-  "open_ms": 26.28,
+  "open_ms": 212.45,
   "logical": {
     "crs": "EPSG:25831",
     "extent_xy": [
@@ -244,13 +245,13 @@
     "primary_variable": "data",
     "time": {
       "dim": "time",
-      "count": 2,
-      "start": "2024-01-01T00:00:00",
-      "end": "2025-01-01T00:00:00",
       "values": [
         "2024-01-01T00:00:00",
         "2025-01-01T00:00:00"
-      ]
+      ],
+      "start": "2024-01-01T00:00:00",
+      "end": "2025-01-01T00:00:00",
+      "count": 2
     },
     "perf_windows": {
       "256_px_side_m": 64.0,
@@ -284,11 +285,12 @@
       "scale_factor": null,
       "add_offset": null,
       "attrs_sample_keys": [
+        "geoaicubes_stats",
         "grid_mapping"
       ]
     }
   ],
-  "first_scalar_read_ms": 39.32,
+  "first_scalar_read_ms": 29.49,
   "first_window_read": {
     "selection": {
       "y": "slice(0, 256, None)",
@@ -297,6 +299,6 @@
       "time": 0
     },
     "logical_bytes": 65536,
-    "ms": 22.29
+    "ms": 25.84
   }
 }

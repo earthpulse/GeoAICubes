@@ -12,7 +12,12 @@ set -uo pipefail
 
 api_port="${1:-8000}"
 ui_port="${2:-5173}"
-compose="docker compose -f deploy/docker-compose.yml --env-file config/.env.example"
+env_file="${COMPOSE_ENV_FILE:-config/.env}"
+if [ ! -f "$env_file" ]; then
+  printf 'ERROR: %s is missing.\nCreate it: cp config/.env.example %s\n' "$env_file" "$env_file" >&2
+  exit 1
+fi
+compose="docker compose -p geoaicubes -f deploy/docker-compose.yml --env-file ${env_file}"
 
 fail=0
 

@@ -4,11 +4,16 @@
 
 ## Local stack
 
+Requires `config/.env` — see [setup](setup.md) (`cp config/.env.example config/.env`).
+
 ```bash
 make help
 make api          # FastAPI on :8000
 make ui           # Vite viewer on :5173 (bun install in apps/viewer first)
-make up-d         # API + UI + MinIO in Docker
+make up-d         # local: API + UI + MinIO in Docker
+make up-cloud-d   # cloud: API + UI, S3 discovery (no MinIO)
+make down         # stop local stack
+make down-cloud   # stop cloud stack
 ```
 
 | Service | Command | URL |
@@ -19,7 +24,7 @@ make up-d         # API + UI + MinIO in Docker
 | Change tiles | (API up) | `/tiles/change/WebMercatorQuad/{z}/{x}/{y}.png?a_url=…&b_url=…` |
 | Viewer | `make ui` | http://localhost:5173 |
 
-Compose: `deploy/docker-compose.yml` with env template `config/.env.example`. The same API and viewer can be configured to read stores from object storage instead of the local `data/` tree; overlay and credential files live under `deploy/` and `config/` (not committed).
+Compose: `deploy/docker-compose.yml` (local) and `deploy/docker-compose.cloud.yml` (overlay), both with **`config/.env`**. Remote buckets use `make up-cloud-d` after setting `GEOAICUBES_DISCOVERY_MODE=s3` and the `GEOAICUBES_S3__*` variables in `config/.env`.
 
 ### Inventory cache
 
@@ -99,7 +104,7 @@ The viewer shows the failing URL and aborts after 15 s instead of hanging on "He
 
 ### Storage
 
-Runtime settings: `src/geoaicubes/config.py` — **no implicit Zarr paths**. Copy `config/.env.example` to `.env` (or export the same vars) for direct Python and CLI use. Local Compose and native Make targets use the supplied templates by default. Set `GEOAICUBES_LOCAL__ROOT` and `GEOAICUBES_S3__PREFIX` at minimum. Notebooks/scripts may pass an explicit path via `get_local_data_settings(path)` or `StoreAccess.filesystem(path)` without touching env.
+Runtime settings: `src/geoaicubes/config.py` — **no implicit Zarr paths**. Create **`config/.env`** from `config/.env.example` (see [setup](setup.md)); Make and Compose always use that file. Set `GEOAICUBES_LOCAL__ROOT` and `GEOAICUBES_S3__PREFIX` at minimum. Notebooks/scripts may pass an explicit path via `get_local_data_settings(path)` or `StoreAccess.filesystem(path)` without touching env.
 
 | Mode | `GEOAICUBES_DISCOVERY_MODE` | Zarr root |
 |------|-----------------------------|-----------|

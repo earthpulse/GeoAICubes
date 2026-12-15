@@ -35,7 +35,7 @@ measure_pair() (
     set -eu
     backend="$1"
     case "$backend" in
-        local) set -a; . config/.env.example; set +a ;;
+        local) set -a; . config/.env; set +a ;;
         s3) set -a; . config/.env; set +a ;;
         *) exit 2 ;;
     esac

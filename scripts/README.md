@@ -16,8 +16,6 @@ unreadable data with fill values. Record the affected area and inspect the
 | Tool | Purpose |
 |---|---|
 | `check-ports.sh` | Check for conflicting local listeners |
-| `check-cloud-env.sh` | Validate remote-bucket credentials before cloud compose overlay |
 | `check-stack.sh` | Inspect containers and reachability via `make check-stack` |
-| `bench_workers.py` | Start local servers and measure tile requests at different worker counts |
 
 See [deployment](../docs/deployment.md) for the default stack (`make up-d` / `make down`).

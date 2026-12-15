@@ -216,7 +216,7 @@ Each candidate should be recorded as its own hypothesis directory, e.g. `runs/ti
 # From the repository root
 
 # local
-set -a && . config/.env.example && set +a
+set -a && . config/.env && set +a
 for w in io viz ai ndvi; do
   PYTHONPATH=src .venv/bin/python -m geoaicubes.cli perf baseline \
       --backend local --workload $w
